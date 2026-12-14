@@ -1,0 +1,11 @@
+stateDiagram-v2
+  [*] --> none: visit requested
+  none --> unpaid: landlord approves
+  unpaid --> held: eSewa payment verified
+  unpaid --> paid_direct: pay at visit, landlord confirms
+  held --> released: tenant confirms or 48 hours pass
+  held --> refunded: tenant cancels or admin refunds
+  held --> held: tenant reports a problem (dispute open)
+  released --> [*]
+  refunded --> [*]
+  paid_direct --> [*]

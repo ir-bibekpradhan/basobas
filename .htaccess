@@ -1,0 +1,7 @@
+# Basobas - basic Apache protection (works with XAMPP).
+Options -Indexes
+
+# Hide files that start with a dot (like .git) and SQL / markdown source files.
+<FilesMatch "^\.(?!htaccess)|\.(sql|md|log|ini)$">
+    Require all denied
+</FilesMatch>

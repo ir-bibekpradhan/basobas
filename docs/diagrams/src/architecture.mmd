@@ -1,0 +1,29 @@
+flowchart LR
+  subgraph Browser["Browser (HTML, CSS, JavaScript)"]
+    UI["Pages, forms, preference sliders"]
+    MAP["Leaflet map (display only)"]
+  end
+  subgraph Server["Apache + core PHP 8 (our own modules)"]
+    AUTH["Login, sessions, CSRF, roles"]
+    RANK["Ranking: cosine + Haversine"]
+    BOOK["Visit booking + clash check"]
+    PAY["Deposits + eSewa verification"]
+    FRAUD["Fraud checks"]
+    ADM["Admin tools + audit log"]
+  end
+  DB[("MySQL database")]
+  ESEWA["eSewa sandbox API"]
+  OSM["OpenStreetMap map tiles"]
+  UI --> AUTH
+  UI --> RANK
+  UI --> BOOK
+  UI --> PAY
+  UI --> ADM
+  AUTH --> DB
+  RANK --> DB
+  BOOK --> DB
+  PAY --> DB
+  FRAUD --> DB
+  ADM --> DB
+  PAY <--> ESEWA
+  MAP --> OSM

@@ -1,0 +1,14 @@
+flowchart LR
+  T["Tenant"]
+  L["Landlord"]
+  A["Admin"]
+  E["eSewa"]
+  P(("Basobas system"))
+  T -->|"preferences, search, visit request, payment"| P
+  P -->|"ranked rooms, booking status, receipts"| T
+  L -->|"room details, photos, ID document, visit decisions"| P
+  P -->|"visit requests, deposit notices"| L
+  A -->|"approvals, verification, dispute decisions"| P
+  P -->|"pending listings, fraud warnings, analytics"| A
+  P -->|"signed payment request"| E
+  E -->|"signed payment result"| P

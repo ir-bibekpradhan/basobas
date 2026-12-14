@@ -1,0 +1,5 @@
+# Room photos are public, but scripts must never run from this folder.
+Options -Indexes
+<FilesMatch "\.(php|phtml|php[0-9]|phar|phps|pl|py|cgi|sh)$">
+    Require all denied
+</FilesMatch>

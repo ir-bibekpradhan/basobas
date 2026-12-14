@@ -1,0 +1,43 @@
+flowchart LR
+  G(["Guest"])
+  T(["Tenant"])
+  L(["Landlord"])
+  A(["Admin"])
+  E(["eSewa (external)"])
+  subgraph S["Basobas system"]
+    U1(["Search and filter rooms"])
+    U2(["View room, map and reviews"])
+    U3(["Register and log in"])
+    U4(["Set preferences and weights"])
+    U5(["See ranked rooms with reasons"])
+    U6(["Save favourite rooms"])
+    U7(["Request a visit"])
+    U8(["Pay deposit"])
+    U9(["Confirm visit or report problem"])
+    U10(["Write review"])
+    U11(["Post and edit rooms"])
+    U12(["Approve or reject visits"])
+    U13(["Mark visit completed"])
+    U14(["Approve or reject listings"])
+    U15(["Verify landlords"])
+    U16(["Solve deposit disputes"])
+    U17(["View analytics and audit log"])
+  end
+  G --- U1
+  G --- U2
+  G --- U3
+  T --- U4
+  T --- U5
+  T --- U6
+  T --- U7
+  T --- U8
+  T --- U9
+  T --- U10
+  L --- U11
+  L --- U12
+  L --- U13
+  A --- U14
+  A --- U15
+  A --- U16
+  A --- U17
+  U8 --- E

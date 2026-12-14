@@ -1,0 +1,10 @@
+flowchart TD
+  A["Tenant preferences: budget, landmark, type, facilities, weights"] --> B["Load approved rooms that pass the filters"]
+  B --> C["For each room: Haversine distance to the landmark"]
+  C --> D["Fit scores 0 to 1: price, distance, type, facilities, rating"]
+  D --> E["Weights: criteria that do not apply get weight 0"]
+  E --> F["Room vector = weight x fit"]
+  F --> G["Cosine similarity with the ideal room (all fits = 1)"]
+  G --> H["Final score = cosine x weighted mean fit"]
+  H --> I["Sort high to low, cheaper room first on a tie"]
+  I --> J["Show match percent and reasons on each card"]

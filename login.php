@@ -1,0 +1,68 @@
+<?php
+// login.php - log in with email and password.
+require_once __DIR__ . '/includes/init.php';
+
+$me = current_user();
+if ($me) {
+    redirect(dashboard_path($me['role']));
+}
+
+$error = '';
+$email = '';
+
+if (is_post()) {
+    check_csrf();
+    $email = strtolower(post_text('email', 150));
+    $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+
+    if ($email === '' || $password === '') {
+        $error = 'Please enter your email and password.';
+    } elseif (is_locked_out($email)) {
+        $error = 'Too many wrong attempts. Please wait ' . LOCKOUT_MINUTES . ' minutes and try again.';
+    } else {
+        $user = db_one('SELECT * FROM users WHERE email = ?', [$email]);
+
+        // When the email does not exist we still run password_verify() on a dummy hash,
+        // so an attacker cannot find out which emails are registered by measuring the response time.
+        $dummyHash = '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG';
+        $passwordOk = password_verify($password, $user['password_hash'] ?? $dummyHash);
+        $ok = $user !== null && $passwordOk && (int) $user['is_active'] === 1;
+
+        record_login_attempt($email, $ok);
+        if ($ok) {
+            login_user($user);
+            audit_log('login', '', (int) $user['id']);
+            $next = $_SESSION['after_login'] ?? '';
+            unset($_SESSION['after_login']);
+            if ($next !== '' && is_local_path($next)) {
+                header('Location: ' . $next);
+                exit;
+            }
+            redirect(dashboard_path($user['role']));
+        }
+        $error = 'Wrong email or password, or the account is disabled.';
+    }
+}
+
+$pageTitle = 'Log in';
+require __DIR__ . '/includes/header.php';
+?>
+<div class="auth-box card">
+    <h1>Welcome back</h1>
+    <p class="muted">Log in to see your ranked rooms and bookings.</p>
+    <?php if ($error !== ''): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
+    <form method="post" novalidate>
+        <?= csrf_field() ?>
+        <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" value="<?= e($email) ?>" required autofocus>
+        </div>
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Log in</button>
+    </form>
+    <p class="muted center">New to Basobas? <a href="<?= url('/register.php') ?>">Create an account</a></p>
+</div>
+<?php require __DIR__ . '/includes/footer.php'; ?>

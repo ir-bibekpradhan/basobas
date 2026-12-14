@@ -1,0 +1,127 @@
+erDiagram
+  USERS ||--o{ ROOMS : "owns"
+  USERS ||--o| TENANT_PREFERENCES : "sets"
+  USERS ||--o{ FAVOURITES : "saves"
+  ROOMS ||--o{ FAVOURITES : "is saved in"
+  USERS ||--o{ BOOKINGS : "requests"
+  ROOMS ||--o{ BOOKINGS : "is visited in"
+  BOOKINGS ||--o{ PAYMENTS : "is paid by"
+  BOOKINGS ||--o| REVIEWS : "is reviewed in"
+  ROOMS ||--o{ REVIEWS : "receives"
+  USERS ||--o{ REVIEWS : "writes"
+  ROOMS ||--o{ ROOM_IMAGES : "has"
+  ROOMS ||--o{ FRAUD_FLAGS : "may get"
+  AREAS ||--o{ ROOMS : "contains"
+  LANDMARKS ||--o{ TENANT_PREFERENCES : "is target of"
+  USERS ||--o{ NOTIFICATIONS : "receives"
+  USERS ||--o{ AUDIT_LOGS : "causes"
+  USERS {
+    int id PK
+    string name
+    string email UK
+    string phone
+    string password_hash
+    string role
+    bool is_verified
+    bool is_active
+    string id_document
+  }
+  AREAS {
+    int id PK
+    string name UK
+    decimal lat
+    decimal lng
+  }
+  LANDMARKS {
+    int id PK
+    string name
+    string type
+    decimal lat
+    decimal lng
+  }
+  ROOMS {
+    int id PK
+    int landlord_id FK
+    int area_id FK
+    string title
+    string room_type
+    int rent
+    decimal latitude
+    decimal longitude
+    bool has_wifi
+    bool has_parking
+    bool has_water
+    bool has_bath
+    string status
+  }
+  ROOM_IMAGES {
+    int id PK
+    int room_id FK
+    string filename
+    string image_hash
+  }
+  FRAUD_FLAGS {
+    int id PK
+    int room_id FK
+    string reason
+    bool resolved
+  }
+  TENANT_PREFERENCES {
+    int user_id PK
+    int landmark_id FK
+    int max_budget
+    decimal max_distance_km
+    string room_type
+    int w_price
+    int w_distance
+    int w_type
+    int w_facilities
+    int w_rating
+  }
+  FAVOURITES {
+    int user_id PK
+    int room_id PK
+  }
+  BOOKINGS {
+    int id PK
+    int room_id FK
+    int tenant_id FK
+    datetime visit_start
+    datetime visit_end
+    date move_in_date
+    string status
+    int deposit_amount
+    string deposit_status
+    string dispute_status
+    int fee_amount
+    int payout_amount
+  }
+  PAYMENTS {
+    int id PK
+    int booking_id FK
+    string transaction_uuid UK
+    int amount
+    string status
+    string esewa_ref
+  }
+  REVIEWS {
+    int id PK
+    int room_id FK
+    int tenant_id FK
+    int booking_id UK
+    int rating
+    string comment
+  }
+  NOTIFICATIONS {
+    int id PK
+    int user_id FK
+    string message
+    bool is_read
+  }
+  AUDIT_LOGS {
+    int id PK
+    int user_id FK
+    string action
+    string details
+    string ip
+  }

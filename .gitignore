@@ -1,0 +1,13 @@
+# Photos uploaded while testing and private ID documents must never be committed.
+uploads/*
+!uploads/.gitkeep
+!uploads/.htaccess
+private/ids/*
+!private/ids/.gitkeep
+
+# Editor and system files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+*.log

@@ -1,0 +1,24 @@
+sequenceDiagram
+  actor Tenant
+  participant App as Basobas server
+  actor Landlord
+  participant eSewa as eSewa sandbox
+  Tenant->>App: Request visit (date, time)
+  App->>App: Lock room, check clash, save request
+  App-->>Landlord: Notification
+  Landlord->>App: Approve visit
+  App->>App: Deposit = 10% of rent, status unpaid
+  Tenant->>App: Pay deposit
+  App->>App: Create payment record with unique ID
+  App-->>Tenant: Signed form (amount from our database)
+  Tenant->>eSewa: Pay with eSewa test account
+  eSewa-->>Tenant: Redirect with signed result
+  Tenant->>App: Return link with result
+  App->>App: Check signature, owner, amount, not used before
+  App->>eSewa: Ask status directly (server to server)
+  eSewa-->>App: COMPLETE
+  App->>App: Deposit status held
+  Note over App: After the visit
+  Tenant->>App: Confirm room was as described
+  App->>App: Release deposit, keep 5% fee
+  App-->>Landlord: Payout notification
