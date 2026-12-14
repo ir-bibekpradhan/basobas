@@ -211,7 +211,7 @@ require __DIR__ . '/includes/header.php';
                 <p>Try a wider budget or remove some filters.</p>
             </div>
         <?php else: ?>
-            <div class="grid grid-2">
+            <div class="grid grid-rooms">
                 <?php foreach ($pageRooms as $room) { render_room_card($room, $sort === 'recommended'); } ?>
             </div>
             <?php if ($pages > 1): ?>

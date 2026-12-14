@@ -3,9 +3,17 @@
 ?>
 </main>
 <footer class="footer">
-    <div class="container">
-        <strong>Basobas</strong> - find a room in Kathmandu valley. Final year project, BCA, Tribhuvan University.
-        <br><small>Payments run in eSewa test mode. No real money is used.</small>
+    <div class="container footer-inner">
+        <div class="footer-brand"><span class="brand-mark">B</span> Basobas <small>Find a room in Kathmandu valley</small></div>
+        <nav class="footer-links">
+            <a href="<?= url('/search.php') ?>">Find rooms</a>
+            <?php if (!empty($navUser)): ?>
+                <a href="<?= url(dashboard_path($navUser['role'])) ?>">Dashboard</a>
+            <?php else: ?>
+                <a href="<?= url('/login.php') ?>">Log in</a>
+                <a href="<?= url('/register.php') ?>">Sign up</a>
+            <?php endif; ?>
+        </nav>
     </div>
 </footer>
 <?php if (!empty($useMap)): ?>

@@ -4,7 +4,7 @@ require_once __DIR__ . '/includes/init.php';
 
 $pageTitle = 'Find a room in Kathmandu valley';
 $areas = db_all('SELECT id, name FROM areas ORDER BY name');
-$latest = db_all(room_select_sql() . " WHERE r.status = 'approved' ORDER BY r.created_at DESC, r.id DESC LIMIT 6");
+$latest = db_all(room_select_sql() . " WHERE r.status = 'approved' ORDER BY r.created_at DESC, r.id DESC LIMIT 8");
 $roomCount = (int) db_value("SELECT COUNT(*) FROM rooms WHERE status = 'approved'");
 $areaCount = (int) db_value("SELECT COUNT(DISTINCT area_id) FROM rooms WHERE status = 'approved'");
 
@@ -49,7 +49,7 @@ require __DIR__ . '/includes/header.php';
     <?php if (count($latest) === 0): ?>
         <div class="card empty-state"><p>No rooms have been listed yet.</p></div>
     <?php else: ?>
-        <div class="grid grid-3">
+        <div class="grid grid-rooms">
             <?php foreach ($latest as $room) { render_room_card($room); } ?>
         </div>
     <?php endif; ?>

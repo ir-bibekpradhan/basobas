@@ -118,7 +118,7 @@ require __DIR__ . '/../includes/header.php';
 <?php if (count($favourites) === 0): ?>
     <div class="card empty-state"><p>Rooms you save will appear here.</p></div>
 <?php else: ?>
-    <div class="grid grid-3">
+    <div class="grid grid-rooms">
         <?php foreach ($favourites as $room) { render_room_card($room); } ?>
     </div>
 <?php endif; ?>
