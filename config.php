@@ -32,7 +32,7 @@ define('LOCKOUT_MINUTES', 15);        // ... within this many minutes
 define('MAX_REGISTER_PER_HOUR', 5);   // sign-ups allowed per IP address per hour
 define('MAX_UPLOAD_BYTES', 2 * 1024 * 1024);          // 2 MB per image
 define('MAX_IMAGES_PER_ROOM', 5);
-define('MAX_VIDEO_BYTES', 25 * 1024 * 1024);          // 25 MB per video (php.ini must allow it, see the setup manual)
+define('MAX_VIDEO_BYTES', 15 * 1024 * 1024);          // 15 MB per video. With 5 photos this fits XAMPP's 40 MB upload limit (see the setup manual)
 define('MAX_VIDEOS_PER_ROOM', 2);
 
 // ----- Email verification (OTP) -----

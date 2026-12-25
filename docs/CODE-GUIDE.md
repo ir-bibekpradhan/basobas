@@ -87,7 +87,7 @@ Files ending in `_action.php` only accept POST (`require_post()`), change data, 
 | `MAX_LOGIN_ATTEMPTS`, `LOCKOUT_MINUTES` | Lockout rule (5 in 15 minutes) |
 | `SESSION_TIMEOUT` | Inactivity time before logout (1800 seconds) |
 | `MAX_UPLOAD_BYTES`, `MAX_IMAGES_PER_ROOM` | Photo limits (2 MB, 5 photos) |
-| `MAX_VIDEO_BYTES`, `MAX_VIDEOS_PER_ROOM` | Video limits (25 MB, 2 videos) |
+| `MAX_VIDEO_BYTES`, `MAX_VIDEOS_PER_ROOM` | Video limits (15 MB, 2 videos) |
 | `OTP_MINUTES`, `OTP_MAX_ATTEMPTS`, `OTP_RESEND_SECONDS` | How the email code behaves |
 | `MAIL_MODE`, `SMTP_*` | `demo` shows the code on the screen, `smtp` sends real email (put the secrets in `config.local.php`) |
 | `AREA_PIN_MAX_KM` | How far the map pin may be from the chosen area (5 km) |

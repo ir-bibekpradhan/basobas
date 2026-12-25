@@ -27,7 +27,7 @@ Every control here is written in our own code (no security library). The "Where"
 | **Rooms of a landlord who lost verification** | A removed landlord keeps selling | When the admin removes verification (a reason is required), all of that landlord's rooms disappear from search, room pages and booking until verified again. The landlord sees the reason in the profile. | `public_room_sql()`, `profile.php` |
 | **Silent new admins** | Someone creates an admin account | Only an existing admin can add one, must type their own password again, and it is written to the audit log. The public form can never create an admin. | `admin/admin_new.php` |
 | **Pin that does not match the address** | A room shown in the wrong place | The pin must be within 5 km of the chosen area, otherwise the room is not saved and the landlord is told which area the pin is closest to. | `landlord/room_form.php` |
-| **Fake videos** | A script uploaded as a video | The first bytes of the file must be a real MP4 or WEBM, at most 25 MB, saved under a random name. | `includes/upload.php` |
+| **Fake videos** | A script uploaded as a video | The first bytes of the file must be a real MP4 or WEBM, at most 15 MB, saved under a random name. | `includes/upload.php` |
 | **Pages sending data to other sites** | A script talking to a stranger's server | The Content-Security-Policy allows exactly one outside address for scripts to talk to: the OpenStreetMap place search. Videos only from our own site. | `send_security_headers()` |
 | **Admin abuse and disputes** | Nobody knows who did what | Audit log of logins, approvals, payments, releases, refunds and ID views. Logs cannot be changed from the website. | `audit_log()`, `admin/audit.php` |
 

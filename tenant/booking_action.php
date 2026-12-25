@@ -81,7 +81,9 @@ if ($action === 'cancel') {
 
 } elseif ($action === 'confirm_visit') {
     // The tenant says the room was as described, so the deposit goes to the landlord.
-    if ($booking['deposit_status'] === 'held' && $visitOver && $booking['dispute_status'] === 'none') {
+    // Only a visit that the landlord approved (or completed) counts. A moved visit that was never approved again does not.
+    $visitAgreed = in_array($booking['status'], ['approved', 'completed'], true);
+    if ($booking['deposit_status'] === 'held' && $visitOver && $visitAgreed && $booking['dispute_status'] === 'none') {
         if (release_deposit($bookingId)) {
             audit_log('deposit_released_by_tenant', 'Booking #' . $bookingId);
             flash('success', 'Thank you. The deposit was released to the landlord.');
@@ -92,7 +94,8 @@ if ($action === 'cancel') {
 
 } elseif ($action === 'report_problem') {
     $note = post_text('note', 255);
-    if ($booking['deposit_status'] === 'held' && $visitOver && $booking['dispute_status'] === 'none' && $note !== '') {
+    $visitAgreed = in_array($booking['status'], ['approved', 'completed'], true);
+    if ($booking['deposit_status'] === 'held' && $visitOver && $visitAgreed && $booking['dispute_status'] === 'none' && $note !== '') {
         db_run("UPDATE bookings SET dispute_status = 'open', dispute_note = ? WHERE id = ?", [$note, $bookingId]);
         foreach (db_all("SELECT id FROM users WHERE role = 'admin' AND is_active = 1") as $admin) {
             notify((int) $admin['id'], 'Dispute on booking #' . $bookingId . ' ("' . $booking['title'] . '"). Please review.',

@@ -25,7 +25,7 @@ if (!isset($sorts[$sort])) {
 }
 $now = date('Y-m-d H:i:s');
 
-$bookings = db_all("SELECT b.*, r.title, r.rent, r.room_type, a.name AS area_name, u.name AS landlord_name,
+$bookings = db_all("SELECT b.*, r.title, r.rent, r.room_type, r.status AS room_status, a.name AS area_name, u.name AS landlord_name,
                            (SELECT filename FROM room_images WHERE room_id = r.id ORDER BY id LIMIT 1) AS cover,
                            (SELECT COUNT(*) FROM reviews WHERE booking_id = b.id) AS reviewed,
                            (SELECT COUNT(*) FROM messages WHERE booking_id = b.id) AS message_count
@@ -159,7 +159,8 @@ require __DIR__ . '/../includes/header.php';
                 <?php else: ?><span class="photo-placeholder mini type-<?= e($b['room_type']) ?>"></span><?php endif; ?>
             </a>
             <div class="booking-title">
-                <h3><a href="<?= url('/room.php?id=' . (int) $b['room_id']) ?>"><?= e($b['title']) ?></a>
+                <h3><?php if ($b['room_status'] === 'deleted'): ?><?= e($b['title']) ?> <small class="muted">(room removed by the landlord)</small>
+                    <?php else: ?><a href="<?= url('/room.php?id=' . (int) $b['room_id']) ?>"><?= e($b['title']) ?></a><?php endif; ?>
                     <small class="muted">Booking #<?= (int) $b['id'] ?></small></h3>
                 <p class="muted small"><?= e($b['area_name']) ?> &middot; Landlord: <?= e($b['landlord_name']) ?> &middot; Monthly rent <?= rs($b['rent']) ?></p>
             </div>
@@ -195,7 +196,12 @@ require __DIR__ . '/../includes/header.php';
                 <span class="muted small">Your deposit is held safely by Basobas until after the visit.</span>
             <?php endif; ?>
 
-            <?php if ($b['deposit_status'] === 'held' && $visitOver && $b['dispute_status'] === 'none'): ?>
+            <?php if ($b['deposit_status'] === 'held' && $visitOver && $b['status'] === 'pending'): ?>
+                <span class="muted small">The landlord did not approve the new time. Your deposit will be refunded automatically on
+                    <?= e(fmt_datetime(date('Y-m-d H:i:s', strtotime($b['visit_end']) + AUTO_RELEASE_HOURS * 3600))) ?>.</span>
+            <?php endif; ?>
+
+            <?php if ($b['deposit_status'] === 'held' && $visitOver && in_array($b['status'], ['approved', 'completed'], true) && $b['dispute_status'] === 'none'): ?>
                 <?php tenant_action((int) $b['id'], 'confirm_visit', 'check', 'Room was as described: release deposit', 'btn-success'); ?>
                 <details class="inline-details">
                     <summary class="btn btn-warn"><?= btn_label('alert', 'Report a problem') ?></summary>

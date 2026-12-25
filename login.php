@@ -37,7 +37,9 @@ if (is_post()) {
             if ($result['ok'] && $result['demo_code']) {
                 $_SESSION['demo_code'] = $result['demo_code'];
             }
-            flash('info', 'Please confirm your email first. We sent you a code.');
+            // otp_send() can refuse (for example "wait 60 seconds"). Then the code sent before is still valid.
+            flash('info', $result['ok'] ? 'Please confirm your email first. We sent you a new code.'
+                                        : 'Please confirm your email first. ' . $result['error'] . ' The code we sent before still works.');
             redirect('/verify_email.php');
         }
         if ($ok) {

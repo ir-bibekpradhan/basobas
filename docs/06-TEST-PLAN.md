@@ -15,7 +15,7 @@
 |---|---|
 | Unit tests (`test_recommender.php`, `test_rules.php`) | 26 and 31 passed, 0 failed |
 | 188 automated end-to-end checks over HTTP against a running copy (PHP 8.3, MariaDB 10.11): every role, bookings, deposits, disputes, reviews, uploads, fraud flags, registration with the email code, and the attacks in section 4 | 188 passed, 0 failed |
-| 171 more checks for the second version: changing a visit time, move-in rule, notifications and deep links, filters and sorting, chat, deleting rooms, videos, pin and area check, adding admins, removing verification, profile and password, login unlock, IDs and search in admin pages, flagged tab, demo payment page, status-check settings | 171 passed, 0 failed |
+| 177 more checks for the second version (including the review fixes): changing a visit time, move-in rule, notifications and deep links, filters and sorting, chat, deleting rooms, videos, pin and area check, adding admins, removing verification, profile and password, login unlock, IDs and search in admin pages, flagged tab, demo payment page, status-check settings | 177 passed, 0 failed |
 | Email sending against a fake mail server (login, envelope, base64 body, no header injection, server down) | 10 passed, 0 failed |
 | Real browser (Edge): place search on the map (live OpenStreetMap), pin and area, "Use my location" with a simulated position | 11 passed, 0 failed |
 | Upgrade script `migrate_v2.sql` on a database made with the first version, run twice | Result identical to a fresh install (133 columns compared), data kept |
@@ -153,7 +153,7 @@ Use the demo accounts from the README. "Expected" is what you should see.
 | N8 | Open the tenant dashboard and the landlord requests list | Cancelled and rejected are at the end. Filters (chips) and sorting work |
 | N9 | Send a message as tenant, answer as landlord, open as another tenant | Both see the chat, the other tenant gets "not found", the admin can read but not write |
 | N10 | Delete a room that has an open visit | Refused with a message. A room without open visits is deleted and disappears everywhere |
-| N11 | Upload an MP4 and a WEBM, then a text file renamed `.mp4`, then a 30 MB video | The two real videos work and play on the room page. The fake and the big one are refused |
+| N11 | Upload an MP4 and a WEBM, then a text file renamed `.mp4`, then a 20 MB video | The two real videos work and play on the room page. The fake and the big one are refused |
 | N12 | Add a room: search "Kalanki" in the map box and pick a result | The pin is dropped, the area becomes Kalanki, the address is filled. No latitude or longitude boxes are shown |
 | N13 | Choose area New Baneshwor but place the pin in Kirtipur | "The address and the map do not match", nothing is saved |
 | N14 | Search page: press "Use my location" | The list is sorted by distance from you. Without a place, "Nearest" explains what to do |
@@ -166,6 +166,7 @@ Use the demo accounts from the README. "Expected" is what you should see.
 | N21 | Admin payments page | Booking, payment, room and user IDs are shown, and search by ID works |
 | N22 | Pay a deposit when eSewa cannot be reached | The yellow demo payment page appears, paying on it holds the deposit and the admin page marks it "demo page" |
 | N23 | As a landlord, open a pending request | A box shows the deposit, the platform fee you pay and what you receive (for example Rs 800, Rs 40, Rs 760) |
+| N25 | Move a paid visit, do not approve the new time, and let the time pass by 48 hours (or change the dates in phpMyAdmin) | No release button for the tenant. Then the deposit is refunded automatically and the visit is cancelled |
 | N24 | Tenant dashboard: login with a disabled account | The same message as a wrong password. Nothing says "disabled" |
 
 

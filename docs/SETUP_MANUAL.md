@@ -126,7 +126,7 @@ If the email cannot be sent, the register page says so. Check the user name and 
 
 ## Photo and video upload limits
 
-Photos are limited to 2 MB each and videos to 25 MB each (MP4 or WEBM, 2 per room). The XAMPP defaults (`upload_max_filesize` 40M and `post_max_size` 40M in `C:\xampp\php\php.ini`) allow this. If you lowered them, raise them again and **restart Apache**. If an upload is too big for the server, Basobas shows a message instead of a blank page.
+Photos are limited to 2 MB each and videos to 15 MB each (MP4 or WEBM, 2 per room). Everything a landlord can send at once (5 photos and 2 videos, 40 MB) fits the XAMPP defaults (`upload_max_filesize` 40M and `post_max_size` 40M in `C:\xampp\php\php.ini`). For bigger videos, raise `MAX_VIDEO_BYTES` in `config.php` **and** `post_max_size` in `php.ini` (for example to 100M), then **restart Apache**. If an upload is too big for the server, Basobas shows a message instead of a blank page.
 
 ## Upgrading from the first version
 
@@ -146,6 +146,8 @@ For example, a folder called `roomfinder` needs `'/roomfinder'`.
 2. In `config.php` change `SITE_ORIGIN` to `http://192.168.1.20` (this is used to build the return link from eSewa).
 3. Allow Apache in **Windows Defender Firewall** if Windows asks.
 4. On the phone open `http://192.168.1.20/basobas/`.
+
+Note: phones only allow **Use my location** on `https` pages or on `localhost`, so that button does not work over the Wi-Fi address. Choose a college or office under *Distance from* instead.
 
 ## Seeing PHP errors while developing
 
@@ -178,7 +180,7 @@ Import `schema.sql` and then `seed.sql` again (Step 4). Photos you uploaded stay
 | **Payment: the eSewa page does not open** or says it could not be reached | Your Wi-Fi probably blocks the eSewa test site. In the default mode (uto) Basobas then shows its demo payment page. Try your phone hotspot to reach the real eSewa. To always show the demo page, set PAYMENT_MODE to demo. |
 | **Email code never arrives** | In demo mode nothing is emailed: look for the yellow box on the verify page. In smtp mode check config.local.php (see *Real emails*). You can press *Send a new code* after 60 seconds. |
 | **Cannot log in: locked** | Five wrong passwords lock the email for 15 minutes. An admin can unlock it at once: **Admin, Login security, Unlock**. |
-| **Video upload fails** | Only MP4 or WEBM, up to 25 MB. Check upload_max_filesize and post_max_size in php.ini (see *Photo and video upload limits*). |
+| **Video upload fails** | Only MP4 or WEBM, up to 15 MB. Phone videos are often bigger: record a shorter clip or lower the quality. Check upload_max_filesize and post_max_size in php.ini (see *Photo and video upload limits*). |
 | **The map search finds nothing** | The place search needs internet. Try another spelling, or click on the map to drop the pin. |
 | **eSewa:** "We could not reach eSewa to confirm" | 1) Check the internet. 2) The eSewa test server may be down; try later or use *pay at the visit*. 3) A certificate error is common with older XAMPP: open `C:\xampp\php\php.ini`, search for `curl.cainfo`, remove the `;` at the start of the line and set it to a certificate file, for example `curl.cainfo="C:\xampp\apache\bin\curl-ca-bundle.crt"`. If that file does not exist, download `cacert.pem` from <https://curl.se/docs/caextract.html> and use its path. Save, then **Stop and Start** Apache in the Control Panel. |
 | **eSewa:** returned to Basobas with "could not be verified" | Do not open old payment links again. Start a new payment from the dashboard. |

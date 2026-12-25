@@ -41,7 +41,7 @@ The fee is a percentage of the **deposit**, not of the monthly rent. That is why
 
 ![Deposit states](diagrams/deposit-states.png)
 
-`bookings.deposit_status` is one of `none`, `unpaid`, `held`, `released`, `refunded`, `paid_direct`. `bookings.dispute_status` is `none`, `open` or `resolved`. A deposit with an open dispute is never released automatically.
+`bookings.deposit_status` is one of `none`, `unpaid`, `held`, `released`, `refunded`, `paid_direct`. `bookings.dispute_status` is `none`, `open` or `resolved`. A deposit with an open dispute is never released automatically. If the tenant moved a paid visit and the landlord never approved the new time, the deposit is **refunded** to the tenant 48 hours after that time, and the visit becomes cancelled. Only a visit the landlord approved can be released to the landlord or disputed.
 
 ## 5.3 eSewa flow (ePay v2, test mode)
 

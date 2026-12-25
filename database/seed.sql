@@ -5,14 +5,14 @@ USE basobas;
 SET NAMES utf8mb4;
 
 INSERT INTO users (id, name, email, phone, password_hash, role, is_verified, email_verified, created_at) VALUES
-(1, 'Basobas Admin', 'admin@basobas.test', '9800000001', '$2y$10$AADA5Oj0OidKeGl/d4aAeefzsrt2L79PzzkNRjldrtUPnKuy9.LkO', 'admin', 1, 1, DATE_SUB(NOW(), INTERVAL 39 DAY)),
-(2, 'Ram Bahadur Thapa', 'landlord1@basobas.test', '9841000001', '$2y$10$IW1egWhTmrpwqVzZmdDssuUXbcin45hqZpqy3i81nG7eTA9OgOMsq', 'landlord', 1, 1, DATE_SUB(NOW(), INTERVAL 38 DAY)),
-(3, 'Sita Maharjan', 'landlord2@basobas.test', '9841000002', '$2y$10$IW1egWhTmrpwqVzZmdDssuUXbcin45hqZpqy3i81nG7eTA9OgOMsq', 'landlord', 1, 1, DATE_SUB(NOW(), INTERVAL 37 DAY)),
-(4, 'Hari Prasad Gurung', 'landlord3@basobas.test', '9841000003', '$2y$10$IW1egWhTmrpwqVzZmdDssuUXbcin45hqZpqy3i81nG7eTA9OgOMsq', 'landlord', 1, 1, DATE_SUB(NOW(), INTERVAL 36 DAY)),
-(5, 'Gopal Shrestha', 'landlord4@basobas.test', '9841000004', '$2y$10$IW1egWhTmrpwqVzZmdDssuUXbcin45hqZpqy3i81nG7eTA9OgOMsq', 'landlord', 0, 1, DATE_SUB(NOW(), INTERVAL 35 DAY)),
-(6, 'Anita Karki', 'tenant1@basobas.test', '9851000001', '$2y$10$63JT.AZcYUv8jMAbfxwJeuz0p8UFdSDxbA25ZFpQqy1msBsEd481a', 'tenant', 0, 1, DATE_SUB(NOW(), INTERVAL 34 DAY)),
-(7, 'Binod Rai', 'tenant2@basobas.test', '9851000002', '$2y$10$63JT.AZcYUv8jMAbfxwJeuz0p8UFdSDxbA25ZFpQqy1msBsEd481a', 'tenant', 0, 1, DATE_SUB(NOW(), INTERVAL 33 DAY)),
-(8, 'Pooja Tamang', 'tenant3@basobas.test', '9851000003', '$2y$10$63JT.AZcYUv8jMAbfxwJeuz0p8UFdSDxbA25ZFpQqy1msBsEd481a', 'tenant', 0, 1, DATE_SUB(NOW(), INTERVAL 32 DAY));
+(1, 'Basobas Admin', 'admin@basobas.test', '9800000001', '$2y$10$Fp0bryxfCMN6/Gt7zCKRTepp7/vr/BgAHX3yHU7kP5ZQ..i/npUR6', 'admin', 1, 1, DATE_SUB(NOW(), INTERVAL 39 DAY)),
+(2, 'Ram Bahadur Thapa', 'landlord1@basobas.test', '9841000001', '$2y$10$ORvnX4q8cHutp/UB53MJruY8aAIfvQ0DWW97U8sV6cPRgAqL4z/bW', 'landlord', 1, 1, DATE_SUB(NOW(), INTERVAL 38 DAY)),
+(3, 'Sita Maharjan', 'landlord2@basobas.test', '9841000002', '$2y$10$ORvnX4q8cHutp/UB53MJruY8aAIfvQ0DWW97U8sV6cPRgAqL4z/bW', 'landlord', 1, 1, DATE_SUB(NOW(), INTERVAL 37 DAY)),
+(4, 'Hari Prasad Gurung', 'landlord3@basobas.test', '9841000003', '$2y$10$ORvnX4q8cHutp/UB53MJruY8aAIfvQ0DWW97U8sV6cPRgAqL4z/bW', 'landlord', 1, 1, DATE_SUB(NOW(), INTERVAL 36 DAY)),
+(5, 'Gopal Shrestha', 'landlord4@basobas.test', '9841000004', '$2y$10$ORvnX4q8cHutp/UB53MJruY8aAIfvQ0DWW97U8sV6cPRgAqL4z/bW', 'landlord', 0, 1, DATE_SUB(NOW(), INTERVAL 35 DAY)),
+(6, 'Anita Karki', 'tenant1@basobas.test', '9851000001', '$2y$10$WiV9HZCvI01ChhgicQ1uWuGpt1ei3/w7sXQ1xSafB7CHEPn/ynQwu', 'tenant', 0, 1, DATE_SUB(NOW(), INTERVAL 34 DAY)),
+(7, 'Binod Rai', 'tenant2@basobas.test', '9851000002', '$2y$10$WiV9HZCvI01ChhgicQ1uWuGpt1ei3/w7sXQ1xSafB7CHEPn/ynQwu', 'tenant', 0, 1, DATE_SUB(NOW(), INTERVAL 33 DAY)),
+(8, 'Pooja Tamang', 'tenant3@basobas.test', '9851000003', '$2y$10$WiV9HZCvI01ChhgicQ1uWuGpt1ei3/w7sXQ1xSafB7CHEPn/ynQwu', 'tenant', 0, 1, DATE_SUB(NOW(), INTERVAL 32 DAY));
 
 INSERT INTO areas (id, name, lat, lng) VALUES
 (1, 'Kirtipur', 27.6786, 85.2778),
@@ -137,7 +137,7 @@ INSERT INTO notifications (user_id, message, kind, link, is_read, created_at) VA
 (2, 'Binod Rai asked to visit "Single room near Baneshwor chowk" soon.', 'booking', '/landlord/bookings.php?booking=14', 0, NOW()),
 (3, 'Anita Karki will pay the deposit at the visit for "Student hostel bed near Pulchowk".', 'payment', '/landlord/bookings.php?booking=13', 1, DATE_SUB(NOW(), INTERVAL 3 HOUR)),
 (6, 'Your visit to "Student hostel bed near Pulchowk" was approved. You can now pay the Rs 550 deposit.', 'booking', '/tenant/dashboard.php?booking=13', 0, NOW()),
-(6, 'Hari Prasad Gurung sent you a message about "Student hostel bed near Pulchowk".', 'message', '/messages.php?booking_id=13', 0, DATE_SUB(NOW(), INTERVAL 20 MINUTE)),
+(6, 'Sita Maharjan sent you a message about "Student hostel bed near Pulchowk".', 'message', '/messages.php?booking_id=13', 0, DATE_SUB(NOW(), INTERVAL 20 MINUTE)),
 (8, 'Your visit to "Hostel near Kupondole" is done. Please confirm that the room was as described.', 'booking', '/tenant/dashboard.php?booking=16', 0, NOW());
 
 INSERT INTO messages (booking_id, sender_id, body, created_at) VALUES

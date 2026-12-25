@@ -81,4 +81,15 @@ function auto_release_deposits(): void
             audit_log('deposit_auto_released', 'Booking #' . $row['id'], null);   // null = done by the system
         }
     }
+
+    // The tenant moved a paid visit, but the landlord never approved the new time and the time has passed.
+    // Nobody agreed to the visit, so the tenant gets the money back.
+    $stale = db_all("SELECT id FROM bookings
+                     WHERE deposit_status = 'held' AND dispute_status = 'none' AND status = 'pending' AND visit_end <= ?", [$cutoff]);
+    foreach ($stale as $row) {
+        if (refund_deposit((int) $row['id'])) {
+            db_run("UPDATE bookings SET status = 'cancelled' WHERE id = ? AND status = 'pending'", [$row['id']]);
+            audit_log('deposit_auto_refunded', 'Booking #' . $row['id'] . ' (new time never approved)', null);
+        }
+    }
 }
