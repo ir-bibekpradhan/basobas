@@ -17,6 +17,9 @@ require_once __DIR__ . '/recommender.php';
 require_once __DIR__ . '/fraud.php';
 require_once __DIR__ . '/deposits.php';
 require_once __DIR__ . '/esewa.php';
+require_once __DIR__ . '/mail.php';
+require_once __DIR__ . '/otp.php';
+require_once __DIR__ . '/booking.php';
 require_once __DIR__ . '/components.php';
 
 send_security_headers();

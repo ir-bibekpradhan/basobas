@@ -26,9 +26,20 @@ if (is_post()) {
         // so an attacker cannot find out which emails are registered by measuring the response time.
         $dummyHash = '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG';
         $passwordOk = password_verify($password, $user['password_hash'] ?? $dummyHash);
+        // A disabled account gets the same message as a wrong password, so nobody can tell it exists.
         $ok = $user !== null && $passwordOk && (int) $user['is_active'] === 1;
 
         record_login_attempt($email, $ok);
+        if ($ok && !(int) $user['email_verified']) {
+            // Right password, but the email was never confirmed: send a new code and go to the verify page.
+            $_SESSION['pending_user'] = (int) $user['id'];
+            $result = otp_send($user);
+            if ($result['ok'] && $result['demo_code']) {
+                $_SESSION['demo_code'] = $result['demo_code'];
+            }
+            flash('info', 'Please confirm your email first. We sent you a code.');
+            redirect('/verify_email.php');
+        }
         if ($ok) {
             login_user($user);
             audit_log('login', '', (int) $user['id']);
@@ -40,7 +51,7 @@ if (is_post()) {
             }
             redirect(dashboard_path($user['role']));
         }
-        $error = 'Wrong email or password, or the account is disabled.';
+        $error = 'Wrong email or password.';
     }
 }
 

@@ -9,6 +9,7 @@
             <a href="<?= url('/search.php') ?>">Find rooms</a>
             <?php if (!empty($navUser)): ?>
                 <a href="<?= url(dashboard_path($navUser['role'])) ?>">Dashboard</a>
+                <a href="<?= url('/profile.php') ?>">My profile</a>
             <?php else: ?>
                 <a href="<?= url('/login.php') ?>">Log in</a>
                 <a href="<?= url('/register.php') ?>">Sign up</a>

@@ -10,20 +10,27 @@ flowchart LR
     PAY["Deposits + eSewa verification"]
     FRAUD["Fraud checks"]
     ADM["Admin tools + audit log"]
+    MSG["Email OTP, chat, notifications"]
+    PAYMODE["Payment mode: eSewa or demo page"]
   end
   DB[("MySQL database")]
   ESEWA["eSewa sandbox API"]
-  OSM["OpenStreetMap map tiles"]
+  OSM["OpenStreetMap map tiles + place search"]
+  SMTP["Email server (SMTP, optional)"]
   UI --> AUTH
   UI --> RANK
   UI --> BOOK
   UI --> PAY
   UI --> ADM
+  UI --> MSG
   AUTH --> DB
   RANK --> DB
   BOOK --> DB
   PAY --> DB
   FRAUD --> DB
   ADM --> DB
-  PAY <--> ESEWA
+  PAY --> PAYMODE
+  PAYMODE <--> ESEWA
+  MSG --> SMTP
+  MSG --> DB
   MAP --> OSM

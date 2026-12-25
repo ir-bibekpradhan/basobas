@@ -1,41 +1,39 @@
 <?php
-// room.php - one room: photos, details, map, reviews and the visit request form.
+// room.php - one room: photos, videos, details, map, reviews and the visit request form.
 require_once __DIR__ . '/includes/init.php';
 
 $user = current_user();
 $id = get_int('id');
-$room = db_one(room_select_sql() . ' WHERE r.id = ?', [$id]);
+$room = db_one(room_select_sql() . " WHERE r.id = ? AND r.status <> 'deleted'", [$id]);
 
-// Visitors can only see approved rooms. The owner and the admin can see their rooms in any state.
+// Visitors can only see approved rooms of a verified landlord. The owner and the admin can see a room in any state.
 $isOwner = $room && $user && $user['role'] === 'landlord' && (int) $user['id'] === (int) $room['landlord_id'];
 $isAdmin = $user && $user['role'] === 'admin';
-if ($room === null || ($room['status'] !== 'approved' && !$isOwner && !$isAdmin)) {
+$landlord = $room ? db_one('SELECT name, phone, is_verified, is_active FROM users WHERE id = ?', [$room['landlord_id']]) : null;
+$isPublic = $room && $room['status'] === 'approved' && $landlord && $landlord['is_verified'] && $landlord['is_active'];
+if ($room === null || (!$isPublic && !$isOwner && !$isAdmin)) {
     abort(404, 'This room was not found or is not available.');
 }
 
-$landlord = db_one('SELECT name, phone, is_verified FROM users WHERE id = ?', [$room['landlord_id']]);
 $images = db_all('SELECT filename FROM room_images WHERE room_id = ? ORDER BY id', [$id]);
+$videos = db_all('SELECT filename FROM room_videos WHERE room_id = ? ORDER BY id', [$id]);
 $reviews = db_all('SELECT rv.*, u.name FROM reviews rv JOIN users u ON u.id = rv.tenant_id WHERE rv.room_id = ? ORDER BY rv.id DESC', [$id]);
 
 // The landlord's phone number is private. It is shown only after the landlord approves a visit.
 $canSeePhone = $isOwner || $isAdmin;
 $isFavourite = false;
+$myBooking = null;
 if ($user && $user['role'] === 'tenant') {
     $canSeePhone = (bool) db_value("SELECT id FROM bookings WHERE room_id = ? AND tenant_id = ? AND status IN ('approved','completed') LIMIT 1",
         [$id, $user['id']]);
     $isFavourite = (bool) db_value('SELECT 1 FROM favourites WHERE user_id = ? AND room_id = ?', [$user['id'], $id]);
+    $myBooking = db_one('SELECT id, status FROM bookings WHERE room_id = ? AND tenant_id = ? ORDER BY id DESC LIMIT 1', [$id, $user['id']]);
 }
 
 // Time slots that are already taken (we show the time only, never who booked).
 $busy = db_all("SELECT visit_start, visit_end FROM bookings
                 WHERE room_id = ? AND status IN ('pending','approved') AND visit_end > ? ORDER BY visit_start LIMIT 10",
     [$id, date('Y-m-d H:i:s')]);
-
-// Start times from 08:00 to 17:30 in 30 minute steps.
-$timeSlots = [];
-for ($minutes = 8 * 60; $minutes <= 17 * 60 + 30; $minutes += 30) {
-    $timeSlots[] = sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
-}
 
 $pageTitle = $room['title'];
 $useMap = true;
@@ -44,6 +42,8 @@ require __DIR__ . '/includes/header.php';
 <?php if ($room['status'] !== 'approved'): ?>
     <div class="alert alert-info">This room is <strong><?= e($room['status']) ?></strong> and is not visible to the public.
         <?php if (!empty($room['admin_note'])): ?>Admin note: <?= e($room['admin_note']) ?><?php endif; ?></div>
+<?php elseif (!$isPublic): ?>
+    <div class="alert alert-warn">This room is hidden from tenants because the landlord is not verified.</div>
 <?php endif; ?>
 
 <div class="room-layout">
@@ -63,13 +63,24 @@ require __DIR__ . '/includes/header.php';
             <?php endif; ?>
         </div>
 
+        <?php if ($videos): ?>
+            <div class="card">
+                <h3><?= icon('video', 20) ?> Video tour</h3>
+                <div class="video-row">
+                    <?php foreach ($videos as $video): ?>
+                        <video controls preload="metadata" src="<?= url('/uploads/' . e($video['filename'])) ?>"></video>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        <?php endif; ?>
+
         <div class="card">
             <div class="title-row">
                 <div>
                     <h1><?= e($room['title']) ?></h1>
-                    <p class="muted"><?= e($room['address']) ?>, <?= e($room['area_name']) ?></p>
+                    <p class="muted"><?= icon('pin', 16) ?> <?= e($room['address']) ?>, <?= e($room['area_name']) ?> &middot; Room #<?= (int) $room['id'] ?></p>
                 </div>
-                <div class="price-box"><?= rs($room['rent']) ?><small>per month</small></div>
+                <div class="price-box"><?= rs($room['rent']) ?><small>rent per month</small></div>
             </div>
             <div class="tags">
                 <span class="tag tag-strong"><?= e(room_type_label($room['room_type'])) ?></span>
@@ -111,7 +122,7 @@ require __DIR__ . '/includes/header.php';
         <div class="card sticky">
             <h3>Landlord</h3>
             <p><?= e($landlord['name']) ?>
-                <?php if ($landlord['is_verified']): ?><span class="status status-ok">ID verified</span><?php endif; ?></p>
+                <?php if ($landlord['is_verified']): ?><span class="status status-ok"><?= icon('shield', 13) ?> ID verified</span><?php endif; ?></p>
             <p class="muted small">
                 <?php if ($canSeePhone): ?>
                     Phone: <strong><?= e($landlord['phone']) ?></strong>
@@ -121,36 +132,37 @@ require __DIR__ . '/includes/header.php';
             </p>
             <hr>
 
-            <?php if ($room['status'] !== 'approved'): ?>
+            <?php if ($room['status'] !== 'approved' || !$isPublic): ?>
                 <p class="muted">Booking is not open for this room.</p>
             <?php elseif ($user && $user['role'] === 'tenant'): ?>
                 <form method="post" action="<?= url('/tenant/favourite.php') ?>">
                     <?= csrf_field() ?>
                     <input type="hidden" name="room_id" value="<?= (int) $id ?>">
-                    <button type="submit" class="btn btn-outline btn-block"><?= $isFavourite ? '&#9829; Saved. Remove' : '&#9825; Save this room' ?></button>
+                    <button type="submit" class="btn btn-outline btn-block <?= $isFavourite ? 'is-saved' : '' ?>">
+                        <?= btn_label('heart', $isFavourite ? 'Saved (click to remove)' : 'Save this room') ?></button>
                 </form>
+                <?php if ($myBooking): ?>
+                    <a class="btn btn-outline btn-block" href="<?= url('/messages.php?booking_id=' . (int) $myBooking['id']) ?>"><?= btn_label('message', 'Message the landlord') ?></a>
+                <?php endif; ?>
                 <h3>Request a visit</h3>
                 <form method="post" action="<?= url('/tenant/book.php') ?>">
                     <?= csrf_field() ?>
                     <input type="hidden" name="room_id" value="<?= (int) $id ?>">
                     <div class="form-group">
                         <label for="visit_date">Visit date</label>
-                        <input type="date" id="visit_date" name="visit_date" required
+                        <input type="date" id="visit_date" name="visit_date" data-visit-date required
                                min="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d', strtotime('+' . VISIT_DAYS_AHEAD . ' days')) ?>">
                     </div>
                     <div class="form-group">
                         <label for="visit_time">Start time (<?= VISIT_MINUTES ?> minutes)</label>
-                        <select id="visit_time" name="visit_time" required>
-                            <?php foreach ($timeSlots as $slot): ?>
-                                <option value="<?= e($slot) ?>"><?= e(date('h:i A', strtotime($slot))) ?></option>
-                            <?php endforeach; ?>
-                        </select>
+                        <select id="visit_time" name="visit_time" required><?= visit_time_options() ?></select>
                     </div>
                     <div class="form-group">
                         <label for="move_in_date">Planned move-in date</label>
-                        <input type="date" id="move_in_date" name="move_in_date" required min="<?= date('Y-m-d') ?>">
+                        <input type="date" id="move_in_date" name="move_in_date" data-move-in required min="<?= date('Y-m-d') ?>">
+                        <small class="muted">On or after the visit date.</small>
                     </div>
-                    <button type="submit" class="btn btn-primary btn-block">Send visit request</button>
+                    <button type="submit" class="btn btn-primary btn-block"><?= btn_label('calendar', 'Send visit request') ?></button>
                 </form>
                 <?php if (count($busy) > 0): ?>
                     <p class="small"><strong>Already booked:</strong></p>
@@ -168,7 +180,10 @@ require __DIR__ . '/includes/header.php';
             <?php endif; ?>
 
             <?php if ($isOwner): ?>
-                <a class="btn btn-outline btn-block" href="<?= url('/landlord/room_form.php?id=' . (int) $id) ?>">Edit this room</a>
+                <a class="btn btn-outline btn-block" href="<?= url('/landlord/room_form.php?id=' . (int) $id) ?>"><?= btn_label('edit', 'Edit this room') ?></a>
+            <?php endif; ?>
+            <?php if ($isAdmin): ?>
+                <a class="btn btn-outline btn-block" href="<?= url('/admin/listings.php?room=' . (int) $id) ?>"><?= btn_label('shield', 'Open in admin listings') ?></a>
             <?php endif; ?>
         </div>
     </aside>

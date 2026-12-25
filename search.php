@@ -31,13 +31,24 @@ foreach (array_keys($facilityNames) as $facility) {
 $landmarkId = isset($_GET['landmark']) ? get_int('landmark') : (int) ($prefs['landmark_id'] ?? 0);
 $landmark = $landmarkId > 0 ? db_one('SELECT * FROM landmarks WHERE id = ?', [$landmarkId]) : null;
 
+// With no place chosen, the tenant can press "Use my location" and the browser sends lat and lng.
+$origin = null;
+if ($landmark === null && isset($_GET['lat'], $_GET['lng']) && is_numeric($_GET['lat']) && is_numeric($_GET['lng'])) {
+    $originLat = (float) $_GET['lat'];
+    $originLng = (float) $_GET['lng'];
+    if ($originLat >= -90 && $originLat <= 90 && $originLng >= -180 && $originLng <= 180) {
+        $origin = ['name' => 'your location', 'lat' => $originLat, 'lng' => $originLng];
+    }
+}
+$target = $landmark ?? $origin;          // the place that every distance is measured from (or null)
+
 $sortOptions = [
     'recommended' => 'Best match',
     'newest'      => 'Newest first',
     'rent_low'    => 'Rent: low to high',
     'rent_high'   => 'Rent: high to low',
     'rating'      => 'Top rated',
-    'nearest'     => 'Nearest to my place',
+    'nearest'     => 'Nearest to my place (needs a place below)',
 ];
 $sort = (string) ($_GET['sort'] ?? ($prefs ? 'recommended' : 'newest'));
 if (!isset($sortOptions[$sort])) {
@@ -46,12 +57,14 @@ if (!isset($sortOptions[$sort])) {
 if ($sort === 'recommended' && $prefs === null) {
     $sort = 'newest';
 }
-if ($sort === 'nearest' && $landmark === null) {
+$nearestNeedsPlace = false;
+if ($sort === 'nearest' && $target === null) {
     $sort = 'newest';
+    $nearestNeedsPlace = true;          // tell the user why the list is not sorted by distance
 }
 
 // ----- Build the SQL. Only fixed text goes into the SQL, user values go in $params. -----
-$where = ["r.status = 'approved'"];
+$where = ["r.status = 'approved'" . public_room_sql()];
 $params = [];
 if ($areaId > 0) {
     $where[] = 'r.area_id = ?';
@@ -76,11 +89,11 @@ $rooms = db_all(room_select_sql() . ' WHERE ' . implode(' AND ', $where) . ' ORD
 
 // ----- Rank or sort -----
 if ($sort === 'recommended') {
-    $rooms = rank_rooms($rooms, $prefs, $landmark);
+    $rooms = rank_rooms($rooms, $prefs, $target);
 } else {
     foreach ($rooms as &$room) {
-        $room['distance_km'] = $landmark
-            ? haversine_km((float) $room['latitude'], (float) $room['longitude'], (float) $landmark['lat'], (float) $landmark['lng'])
+        $room['distance_km'] = $target
+            ? haversine_km((float) $room['latitude'], (float) $room['longitude'], (float) $target['lat'], (float) $target['lng'])
             : null;
     }
     unset($room);
@@ -164,22 +177,27 @@ require __DIR__ . '/includes/header.php';
             </div>
             <div class="form-row">
                 <div class="form-group">
-                    <label for="min_rent">Min rent</label>
+                    <label for="min_rent">Min rent / month</label>
                     <input type="number" name="min_rent" id="min_rent" min="0" step="500" value="<?= $minRent > 0 ? $minRent : '' ?>">
                 </div>
                 <div class="form-group">
-                    <label for="max_rent">Max rent</label>
+                    <label for="max_rent">Max rent / month</label>
                     <input type="number" name="max_rent" id="max_rent" min="0" step="500" value="<?= $maxRent > 0 ? $maxRent : '' ?>">
                 </div>
             </div>
             <div class="form-group">
                 <label for="landmark">Distance from</label>
-                <select name="landmark" id="landmark">
+                <select name="landmark" id="landmark" data-landmark-select>
                     <option value="">Not selected</option>
                     <?php foreach ($landmarks as $place): ?>
                         <option value="<?= (int) $place['id'] ?>" <?= $landmarkId === (int) $place['id'] ? 'selected' : '' ?>><?= e($place['name']) ?></option>
                     <?php endforeach; ?>
                 </select>
+                <input type="hidden" name="lat" id="loc_lat" value="<?= $origin ? e($origin['lat']) : '' ?>">
+                <input type="hidden" name="lng" id="loc_lng" value="<?= $origin ? e($origin['lng']) : '' ?>">
+                <button type="button" class="btn btn-outline btn-small btn-block" data-use-location><?= btn_label('locate', 'Use my location') ?></button>
+                <?php if ($origin): ?><small class="muted">Distances are measured from your location.</small><?php endif; ?>
+                <small class="muted" data-location-error hidden>We could not get your location. Please choose a place from the list.</small>
             </div>
             <div class="form-group">
                 <label>Must have</label>
@@ -196,9 +214,18 @@ require __DIR__ . '/includes/header.php';
         <?php if ($total > 0): ?>
             <details class="map-panel" data-map-panel>
                 <summary>Show results on the map</summary>
+                <div class="map-search map-search-inline">
+                    <input type="search" id="results-map-search" placeholder="Search a place on the map, e.g. Kalanki" autocomplete="off">
+                    <button type="button" class="btn btn-outline btn-small" id="results-map-search-btn"><?= btn_label('search', 'Go') ?></button>
+                </div>
+                <ul class="map-results" id="results-map-list" hidden></ul>
                 <div id="results-map" class="map" data-pins="<?= e(json_encode($pins, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)) ?>"
                      data-base="<?= e(url('/room.php?id=')) ?>"></div>
             </details>
+        <?php endif; ?>
+
+        <?php if ($nearestNeedsPlace): ?>
+            <div class="alert alert-info">To sort by <strong>nearest</strong>, choose a place under <em>Distance from</em> (a college or office) or press <em>Use my location</em>. Showing the newest rooms for now.</div>
         <?php endif; ?>
 
         <?php if ($sort === 'recommended'): ?>

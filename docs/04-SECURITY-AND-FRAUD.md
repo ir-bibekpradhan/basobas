@@ -21,6 +21,14 @@ Every control here is written in our own code (no security library). The "Where"
 | **Clickjacking and content sniffing** | Page framed by another site | `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, CSP. | `send_security_headers()` |
 | **Information leak** | Error details shown to visitors | `DEBUG` is off by default. Database errors show a friendly message only. | `config.php`, `includes/db.php` |
 | **Payment tampering and replay** | Changing the amount, or reusing a success link | The server sets the amount. Signature, owner, amount, one-time use and eSewa's own status are all checked ([details](05-PAYMENT-AND-DEPOSITS.md)). | `tenant/esewa_return.php` |
+| **Fake email addresses** | Registering with someone else's email | The email must be confirmed with a 6 digit one-time code (OTP). The code is stored hashed, expires after 10 minutes, locks after 5 wrong tries, and a new one can be asked only once a minute (5 per hour). Until it is confirmed the account cannot log in. | `includes/otp.php`, `verify_email.php` |
+| **Finding out which emails are registered** | Reading the login message | One generic message, "Wrong email or password.", for a wrong password, an unknown email **and a disabled account**. A dummy password check keeps the timing the same. | `login.php` |
+| **Locking out real users** | Someone types wrong passwords for your email | The admin has a **Login security** page that lists locked emails and addresses and can unlock them at once. | `admin/security.php` |
+| **Rooms of a landlord who lost verification** | A removed landlord keeps selling | When the admin removes verification (a reason is required), all of that landlord's rooms disappear from search, room pages and booking until verified again. The landlord sees the reason in the profile. | `public_room_sql()`, `profile.php` |
+| **Silent new admins** | Someone creates an admin account | Only an existing admin can add one, must type their own password again, and it is written to the audit log. The public form can never create an admin. | `admin/admin_new.php` |
+| **Pin that does not match the address** | A room shown in the wrong place | The pin must be within 5 km of the chosen area, otherwise the room is not saved and the landlord is told which area the pin is closest to. | `landlord/room_form.php` |
+| **Fake videos** | A script uploaded as a video | The first bytes of the file must be a real MP4 or WEBM, at most 25 MB, saved under a random name. | `includes/upload.php` |
+| **Pages sending data to other sites** | A script talking to a stranger's server | The Content-Security-Policy allows exactly one outside address for scripts to talk to: the OpenStreetMap place search. Videos only from our own site. | `send_security_headers()` |
 | **Admin abuse and disputes** | Nobody knows who did what | Audit log of logins, approvals, payments, releases, refunds and ID views. Logs cannot be changed from the website. | `audit_log()`, `admin/audit.php` |
 
 ## 4.2 Fraud prevention
@@ -35,14 +43,27 @@ Every control here is written in our own code (no security library). The "Where"
 | **Deposit scam** | A landlord takes the deposit and disappears | The deposit goes to Basobas first and is **held** until the visit is done. The tenant can confirm, report a problem, or cancel for a refund. The admin solves disputes. |
 | **Fake reviews** | Reviews from people who never visited | Only the tenant of a **completed** booking can review, once per booking (database `UNIQUE` key). |
 | **Off-platform dealing and scraping** | Phone numbers collected from pages | The landlord's phone is shown only after the landlord approves that tenant's visit. |
-| **Fake accounts** | Many accounts for spam | Strong password rule, a limit of 5 new accounts per IP address per hour, login lockout. |
+| **Fake accounts** | Many accounts for spam | Email confirmation with a code, strong password rule, a limit of 5 new accounts per IP address per hour, login lockout. |
+| **Pin placed far from the address** | A listing that pretends to be in a better area | The map pin is checked against the chosen area (see above). |
 
 The fraud checks only **warn**. The admin decides. They live in [`includes/fraud.php`](../includes/fraud.php) and run each time a room is saved.
+
+### How does the system know what is fraud?
+
+**It does not know.** No website can. What Basobas does is look for **patterns that often go with fraud** and show them to the admin, who decides. Each warning is a simple rule you can read in [`includes/fraud.php`](../includes/fraud.php):
+
+| Warning | The rule | A normal reason it can happen |
+|---|---|---|
+| Same map point as another landlord | Another landlord has a room within about 30 metres | Two landlords in the same apartment building |
+| Rent far below the area average | Rent is below half of the average for the same area and room type (needs at least 3 similar rooms) | A real bargain, a very small room |
+| Copied photo | The exact same photo file is on another landlord's room | The same building photographed by two owners, or a re-post by the same family |
+
+So a warning means *please look at this room*. The admin sees them in the **Flagged** tab, next to the sentence "A warning is not proof". The other controls (ID check, admin approval, deposit held until the visit, reviews only after a visit) are what really protect a tenant. In the report, describe the warnings as *risk indicators*, not as fraud detection.
 
 ### Limits (be honest in the report)
 
 - A website cannot prove that a room exists. These controls reduce fraud and leave a record; they do not remove it. Tell tenants to confirm the room at the visit before paying more.
-- Email verification and phone OTP are not included (they need an email or SMS service).
+- Email confirmation with a code (OTP) is included. Phone (SMS) OTP is not, because it needs a paid SMS service. In demo mode the code is shown on the screen, so demo mode must never be used on a real website.
 - The deposit hold is recorded in the database. Real escrow needs a payment provider and a registered business.
 - The login throttle counts by email and IP address. Behind a shared network or a proxy, the IP limit could affect many users.
 

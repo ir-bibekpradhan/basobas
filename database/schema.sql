@@ -18,9 +18,24 @@ CREATE TABLE users (
     role          ENUM('tenant','landlord','admin') NOT NULL,
     is_verified   TINYINT(1) NOT NULL DEFAULT 0,       -- landlords must be verified by the admin
     is_active     TINYINT(1) NOT NULL DEFAULT 1,       -- admin can deactivate an account
+    email_verified TINYINT(1) NOT NULL DEFAULT 0,      -- set to 1 after the user enters the emailed code (OTP)
+    verification_note VARCHAR(255) NULL,               -- why the admin removed a landlord's verification
     id_document   VARCHAR(100) NULL,                   -- landlord ID photo (stored in /private)
     register_ip   VARCHAR(45)  NULL,                   -- used to limit fake sign-ups
     created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- One-time codes (OTP) sent by email to confirm that the email address belongs to the user
+CREATE TABLE email_otps (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    user_id    INT NOT NULL,
+    code_hash  VARCHAR(255) NOT NULL,                  -- the 6 digit code is stored hashed, like a password
+    expires_at DATETIME NOT NULL,
+    attempts   TINYINT NOT NULL DEFAULT 0,             -- wrong tries, the code is locked after 5
+    used       TINYINT(1) NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_user_created (user_id, created_at)
 ) ENGINE=InnoDB;
 
 -- Every login try is saved here so we can lock an account after too many failures
@@ -71,7 +86,7 @@ CREATE TABLE rooms (
     has_parking TINYINT(1) NOT NULL DEFAULT 0,
     has_water   TINYINT(1) NOT NULL DEFAULT 0,         -- 24-hour water
     has_bath    TINYINT(1) NOT NULL DEFAULT 0,         -- attached bathroom
-    status      ENUM('pending','approved','rejected','rented') NOT NULL DEFAULT 'pending',
+    status      ENUM('pending','approved','rejected','rented','deleted') NOT NULL DEFAULT 'pending',   -- deleted = removed by the landlord (kept for history)
     admin_note  VARCHAR(255) NULL,
     created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (landlord_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -88,6 +103,14 @@ CREATE TABLE room_images (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE,
     INDEX idx_hash (image_hash)
+) ENGINE=InnoDB;
+
+CREATE TABLE room_videos (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    room_id    INT NOT NULL,
+    filename   VARCHAR(100) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 -- Warnings for the admin (possible duplicate, very low price, copied photo)
@@ -125,6 +148,7 @@ CREATE TABLE tenant_preferences (
 CREATE TABLE favourites (
     user_id INT NOT NULL,
     room_id INT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id, room_id),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE CASCADE
@@ -164,6 +188,7 @@ CREATE TABLE payments (
     booking_id       INT NOT NULL,
     transaction_uuid VARCHAR(60) NOT NULL UNIQUE,      -- our own unique ID sent to eSewa
     amount           INT NOT NULL,
+    gateway          VARCHAR(10) NOT NULL DEFAULT 'esewa',   -- esewa = the real test site, demo = the built-in demo payment page
     status           ENUM('initiated','success','failed') NOT NULL DEFAULT 'initiated',
     esewa_ref        VARCHAR(60) NULL,                 -- transaction code returned by eSewa
     created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -191,10 +216,24 @@ CREATE TABLE notifications (
     id         INT AUTO_INCREMENT PRIMARY KEY,
     user_id    INT NOT NULL,
     message    VARCHAR(255) NOT NULL,
+    kind       VARCHAR(20) NOT NULL DEFAULT 'info',     -- booking, payment, room, account, message (chooses the icon)
+    link       VARCHAR(200) NULL,                       -- page that opens when the notification is clicked
     is_read    TINYINT(1) NOT NULL DEFAULT 0,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     INDEX idx_user_read (user_id, is_read)
+) ENGINE=InnoDB;
+
+-- Chat between the tenant and the landlord of a visit request
+CREATE TABLE messages (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    booking_id INT NOT NULL,
+    sender_id  INT NOT NULL,
+    body       VARCHAR(500) NOT NULL,
+    created_at DATETIME NOT NULL,
+    FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE,
+    FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_booking (booking_id, id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE audit_logs (

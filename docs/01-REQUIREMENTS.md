@@ -58,6 +58,21 @@ Basobas helps tenants find a room or flat in Kathmandu valley, lets landlords li
 | F21 | A tenant can review a room once per completed visit. Nobody else can review. |
 | F22 | Users get in-app notifications about approvals, visits and payments. |
 | F23 | The admin sees counts, charts (rooms and average rent per area, bookings by status), money totals and an audit log of important actions. |
+| F24 | A new account must confirm its email with a 6 digit one-time code (OTP) before it can log in. The code expires after 10 minutes, locks after 5 wrong tries and can be sent again once a minute. |
+| F25 | A tenant can change the time of a visit (the landlord approves the new time again). A deposit that is already held stays held. The move-in date must be on or after the visit date. |
+| F26 | A tenant can cancel an open visit. A held deposit is refunded. |
+| F27 | Tenant and landlord can chat about a visit request. The admin can read it. |
+| F28 | Notifications have icons, can be filtered, deleted and marked read, and clicking one opens exactly the booking or room it is about. |
+| F29 | Every list has filters and sorting, and cancelled or rejected items come last by default (tenant bookings, landlord requests and rooms, admin users, listings, payments and audit log). |
+| F30 | A landlord can delete their own room (kept in the database for the history). A room with an open visit or a deposit on hold cannot be deleted. |
+| F31 | A landlord can add videos (MP4 or WEBM) to a room. |
+| F32 | The map pin is placed by searching a place or clicking, no coordinates are typed, and the pin must match the chosen area. |
+| F33 | Search can sort by nearest to a chosen college or office, or to the user's own location. |
+| F34 | Every user has a profile page: change name, phone and password. A landlord sees the verification status and reason, and can send a new ID. |
+| F35 | When an admin removes a landlord's verification, a reason is required, and the landlord's rooms are hidden until verified again. |
+| F36 | An admin can add other admins (typing their own password again to confirm). |
+| F37 | The admin can see login attempts, who is locked, and unlock them. IDs of rooms, bookings, payments and users are shown and searchable in the admin pages. |
+| F38 | If the eSewa test site cannot be reached, a clearly labelled demo payment page is used so the deposit flow still works. |
 
 ## 1.4 Non-functional requirements
 
@@ -72,10 +87,13 @@ Basobas helps tenants find a room or flat in Kathmandu valley, lets landlords li
 
 ## 1.5 Out of scope (future work)
 
-Real payments and bank payouts, chat between tenant and landlord, rental agreements, road distance, mobile app, Nepali language, learning the weights from user clicks, email or SMS messages.
+Real payments and bank payouts, rental agreements, road distance, mobile app, Nepali language, learning the weights from user clicks, SMS messages (emails are supported through SMTP).
 
 ## 1.6 Assumptions
 
 - Rent is in Nepali rupees (NPR) per month.
 - One visit slot is 30 minutes. The deposit is 10% of the monthly rent and Basobas keeps 5% of the deposit as a service fee. These numbers are settings in `config.php`.
 - The eSewa integration uses the public test environment.
+
+- A visit must happen on or before the move-in date.
+- The landlord pays the platform fee (5% of the deposit). The tenant pays only the deposit.

@@ -3,6 +3,9 @@
 //
 // Flow:  1) we sign the payment details  2) the browser posts them to eSewa
 //        3) eSewa sends the user back with signed data  4) we CHECK everything on the server.
+//
+// If eSewa cannot be reached (college Wi-Fi often blocks it), PAYMENT_MODE 'auto' uses the built-in
+// DEMO payment page (tenant/pay_demo.php). It signs its result in the same way, so the checks below stay the same.
 
 // HMAC-SHA256 signature, base64 encoded.
 function esewa_signature(string $message): string
@@ -64,6 +67,25 @@ function esewa_read_callback(string $dataParam): ?array
     return $data;
 }
 
+// Build a signed result in the same shape eSewa sends back (used only by the demo payment page).
+function demo_callback_data(string $transactionUuid, int $amount): string
+{
+    $data = [
+        'transaction_code'   => 'DEMO-' . strtoupper(bin2hex(random_bytes(4))),
+        'status'             => 'COMPLETE',
+        'total_amount'       => (string) $amount,
+        'transaction_uuid'   => $transactionUuid,
+        'product_code'       => ESEWA_PRODUCT_CODE,
+        'signed_field_names' => 'transaction_code,status,total_amount,transaction_uuid,product_code,signed_field_names',
+    ];
+    $parts = [];
+    foreach (explode(',', $data['signed_field_names']) as $name) {
+        $parts[] = $name . '=' . $data[$name];
+    }
+    $data['signature'] = esewa_signature(implode(',', $parts));
+    return base64_encode(json_encode($data));
+}
+
 // Ask eSewa directly if the payment is complete. Returns the status text (e.g. "COMPLETE") or null on error.
 function esewa_check_status(string $transactionUuid, int $amount): ?string
 {
@@ -77,17 +99,60 @@ function esewa_check_status(string $transactionUuid, int $amount): ?string
     return is_array($result) && isset($result['status']) ? (string) $result['status'] : null;
 }
 
+// Can this server reach the eSewa test site? A quick connection test (2 seconds), remembered for a minute.
+function esewa_reachable(): bool
+{
+    $cache = $_SESSION['esewa_reachable'] ?? null;
+    if (is_array($cache) && time() - $cache[1] < 60) {
+        return (bool) $cache[0];
+    }
+    $host = parse_url(ESEWA_FORM_URL, PHP_URL_HOST);
+    $ok = false;
+    if (ESEWA_PROXY !== '') {
+        $proxy = parse_url(ESEWA_PROXY);
+        $fp = @fsockopen($proxy['host'] ?? '', $proxy['port'] ?? 80, $errno, $errstr, 2);
+    } else {
+        $fp = @fsockopen('ssl://' . $host, 443, $errno, $errstr, 2);
+    }
+    if ($fp) {
+        fclose($fp);
+        $ok = true;
+    }
+    $_SESSION['esewa_reachable'] = [$ok, time()];
+    return $ok;
+}
+
+// Where will this payment go? 'esewa' (the real test site) or 'demo' (the built-in demo page).
+function payment_gateway(): string
+{
+    if (PAYMENT_MODE === 'demo') {
+        return 'demo';
+    }
+    if (PAYMENT_MODE === 'esewa') {
+        return 'esewa';
+    }
+    return esewa_reachable() ? 'esewa' : 'demo';        // 'auto'
+}
+
 // Small helper: download a web address as text. Returns null if it fails.
 function http_get_text(string $address): ?string
 {
     if (function_exists('curl_init')) {
         $ch = curl_init($address);
-        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15, CURLOPT_FOLLOWLOCATION => false]);
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_FOLLOWLOCATION => false]);
+        if (ESEWA_PROXY !== '') {
+            curl_setopt($ch, CURLOPT_PROXY, ESEWA_PROXY);
+        }
         $body = curl_exec($ch);
         $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
         return ($body !== false && $code === 200) ? $body : null;
     }
-    $body = @file_get_contents($address, false, stream_context_create(['http' => ['timeout' => 15]]));
+    $http = ['timeout' => 15];
+    if (ESEWA_PROXY !== '') {
+        $http['proxy'] = str_replace('http://', 'tcp://', ESEWA_PROXY);
+        $http['request_fulluri'] = true;
+    }
+    $body = @file_get_contents($address, false, stream_context_create(['http' => $http]));
     return $body === false ? null : $body;
 }

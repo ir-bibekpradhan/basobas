@@ -8,11 +8,11 @@ require_once __DIR__ . '/../includes/init.php';
 
 $user = require_role('tenant');
 
-function payment_failed(string $message, string $auditNote): void
+function payment_failed(string $message, string $auditNote, int $bookingId = 0): void
 {
     audit_log('payment_rejected', $auditNote);
     flash('error', $message);
-    redirect('/tenant/dashboard.php');
+    redirect('/tenant/dashboard.php' . ($bookingId > 0 ? '?booking=' . $bookingId : ''));
 }
 
 // 1. Signature
@@ -32,7 +32,7 @@ if ($payment === null || (int) $payment['tenant_id'] !== (int) $user['id']) {
 // 4. Replay protection: refreshing this page, or sending the same link again, changes nothing.
 if ($payment['status'] === 'success') {
     flash('info', 'This payment was already confirmed.');
-    redirect('/tenant/dashboard.php');
+    redirect('/tenant/dashboard.php?booking=' . (int) $payment['booking_id']);
 }
 if ($payment['status'] !== 'initiated') {
     payment_failed('This payment can no longer be used.', 'Payment ' . $payment['id'] . ' status ' . $payment['status']);
@@ -42,22 +42,33 @@ if ($payment['status'] !== 'initiated') {
 $paidAmount = (float) str_replace(',', '', (string) $data['total_amount']);
 if (abs($paidAmount - (float) $payment['amount']) > 0.001) {
     db_run("UPDATE payments SET status = 'failed' WHERE id = ? AND status = 'initiated'", [$payment['id']]);
-    payment_failed('The paid amount did not match the deposit. Please contact the admin.', 'Amount mismatch on payment ' . $payment['id']);
+    payment_failed('The paid amount did not match the deposit. Please contact the admin.', 'Amount mismatch on payment ' . $payment['id'], (int) $payment['booking_id']);
 }
 
 // 5. Ask eSewa directly. The data in the address bar alone is not enough.
 if ($data['status'] !== 'COMPLETE') {
     db_run("UPDATE payments SET status = 'failed' WHERE id = ? AND status = 'initiated'", [$payment['id']]);
-    payment_failed('The payment was not completed.', 'Status ' . $data['status'] . ' on payment ' . $payment['id']);
+    payment_failed('The payment was not completed.', 'Status ' . $data['status'] . ' on payment ' . $payment['id'], (int) $payment['booking_id']);
 }
-$remoteStatus = esewa_check_status($payment['transaction_uuid'], (int) $payment['amount']);
-if ($remoteStatus === null) {
-    // Could not reach eSewa. We do NOT confirm, and the payment stays "initiated" so the tenant can retry this link.
-    flash('error', 'We could not reach eSewa to confirm your payment. Please reload this page in a minute.');
-    redirect('/tenant/dashboard.php');
-}
-if ($remoteStatus !== 'COMPLETE') {
-    payment_failed('eSewa has not confirmed this payment (status: ' . $remoteStatus . ').', 'Remote status ' . $remoteStatus);
+if ($payment['gateway'] === 'demo') {
+    // A payment made on the built-in demo page. eSewa knows nothing about it, so it is not asked.
+    if (PAYMENT_MODE === 'esewa') {
+        payment_failed('Demo payments are switched off.', 'Demo payment refused ' . $payment['id'], (int) $payment['booking_id']);
+    }
+} else {
+    $remoteStatus = esewa_check_status($payment['transaction_uuid'], (int) $payment['amount']);
+    if ($remoteStatus === null && ESEWA_STATUS_CHECK === 'required') {
+        // Could not reach eSewa and the settings demand its answer. We do NOT confirm; the payment stays 'initiated'.
+        flash('error', 'We could not reach eSewa to confirm your payment. Please reload this page in a minute.');
+        redirect('/tenant/dashboard.php?booking=' . (int) $payment['booking_id']);
+    }
+    if ($remoteStatus !== null && $remoteStatus !== 'COMPLETE') {
+        payment_failed('eSewa has not confirmed this payment (status: ' . $remoteStatus . ').', 'Remote status ' . $remoteStatus, (int) $payment['booking_id']);
+    }
+    if ($remoteStatus === null) {
+        // 'if_reachable' (test mode): the signed result from eSewa is accepted, and this is written to the audit log.
+        audit_log('payment_signature_only', 'eSewa status API not reachable, payment ' . $payment['id'] . ' accepted on the signed result');
+    }
 }
 
 // All checks passed. Save the payment and hold the deposit, in one transaction.
@@ -77,9 +88,11 @@ try {
 }
 
 if ($changed === 1) {
-    notify((int) $payment['landlord_id'], 'A deposit of ' . rs($payment['amount']) . ' for "' . $payment['title'] . '" is now held by Basobas.');
-    notify((int) $user['id'], 'Payment received: ' . rs($payment['amount']) . ' deposit for "' . $payment['title'] . '" (ref ' . ($data['transaction_code'] ?? '-') . ').');
+    notify((int) $payment['landlord_id'], 'A deposit of ' . rs($payment['amount']) . ' for "' . $payment['title'] . '" is now held by Basobas.',
+        '/landlord/bookings.php?booking=' . $payment['booking_id'], 'payment');
+    notify((int) $user['id'], 'Payment received: ' . rs($payment['amount']) . ' deposit for "' . $payment['title'] . '" (ref ' . ($data['transaction_code'] ?? '-') . ').',
+        '/tenant/dashboard.php?booking=' . $payment['booking_id'], 'payment');
     audit_log('payment_success', 'Payment ' . $payment['id'] . ', booking #' . $payment['booking_id']);
 }
 flash('success', 'Payment successful. Your deposit of ' . rs($payment['amount']) . ' is held safely until after the visit.');
-redirect('/tenant/dashboard.php');
+redirect('/tenant/dashboard.php?booking=' . (int) $payment['booking_id']);

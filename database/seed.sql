@@ -4,15 +4,15 @@
 USE basobas;
 SET NAMES utf8mb4;
 
-INSERT INTO users (id, name, email, phone, password_hash, role, is_verified, created_at) VALUES
-(1, 'Basobas Admin', 'admin@basobas.test', '9800000001', '$2y$10$3e5Ed6FJsnxapyHzwrRrp.5ulIRtXIowEkL1f/ADPAkOQmot8zmke', 'admin', 1, DATE_SUB(NOW(), INTERVAL 39 DAY)),
-(2, 'Ram Bahadur Thapa', 'landlord1@basobas.test', '9841000001', '$2y$10$.nQlK57wkQdcEGLVQhLpeO0ohGb8zhmgrNkE3uBQUOB87Sd9QxMr6', 'landlord', 1, DATE_SUB(NOW(), INTERVAL 38 DAY)),
-(3, 'Sita Maharjan', 'landlord2@basobas.test', '9841000002', '$2y$10$.nQlK57wkQdcEGLVQhLpeO0ohGb8zhmgrNkE3uBQUOB87Sd9QxMr6', 'landlord', 1, DATE_SUB(NOW(), INTERVAL 37 DAY)),
-(4, 'Hari Prasad Gurung', 'landlord3@basobas.test', '9841000003', '$2y$10$.nQlK57wkQdcEGLVQhLpeO0ohGb8zhmgrNkE3uBQUOB87Sd9QxMr6', 'landlord', 1, DATE_SUB(NOW(), INTERVAL 36 DAY)),
-(5, 'Gopal Shrestha', 'landlord4@basobas.test', '9841000004', '$2y$10$.nQlK57wkQdcEGLVQhLpeO0ohGb8zhmgrNkE3uBQUOB87Sd9QxMr6', 'landlord', 0, DATE_SUB(NOW(), INTERVAL 35 DAY)),
-(6, 'Anita Karki', 'tenant1@basobas.test', '9851000001', '$2y$10$VsinsbzbSdPeBXw79rKEJuto.hKIfMGJc731d2FXYo6BBBm5YVB8W', 'tenant', 0, DATE_SUB(NOW(), INTERVAL 34 DAY)),
-(7, 'Binod Rai', 'tenant2@basobas.test', '9851000002', '$2y$10$VsinsbzbSdPeBXw79rKEJuto.hKIfMGJc731d2FXYo6BBBm5YVB8W', 'tenant', 0, DATE_SUB(NOW(), INTERVAL 33 DAY)),
-(8, 'Pooja Tamang', 'tenant3@basobas.test', '9851000003', '$2y$10$VsinsbzbSdPeBXw79rKEJuto.hKIfMGJc731d2FXYo6BBBm5YVB8W', 'tenant', 0, DATE_SUB(NOW(), INTERVAL 32 DAY));
+INSERT INTO users (id, name, email, phone, password_hash, role, is_verified, email_verified, created_at) VALUES
+(1, 'Basobas Admin', 'admin@basobas.test', '9800000001', '$2y$10$AADA5Oj0OidKeGl/d4aAeefzsrt2L79PzzkNRjldrtUPnKuy9.LkO', 'admin', 1, 1, DATE_SUB(NOW(), INTERVAL 39 DAY)),
+(2, 'Ram Bahadur Thapa', 'landlord1@basobas.test', '9841000001', '$2y$10$IW1egWhTmrpwqVzZmdDssuUXbcin45hqZpqy3i81nG7eTA9OgOMsq', 'landlord', 1, 1, DATE_SUB(NOW(), INTERVAL 38 DAY)),
+(3, 'Sita Maharjan', 'landlord2@basobas.test', '9841000002', '$2y$10$IW1egWhTmrpwqVzZmdDssuUXbcin45hqZpqy3i81nG7eTA9OgOMsq', 'landlord', 1, 1, DATE_SUB(NOW(), INTERVAL 37 DAY)),
+(4, 'Hari Prasad Gurung', 'landlord3@basobas.test', '9841000003', '$2y$10$IW1egWhTmrpwqVzZmdDssuUXbcin45hqZpqy3i81nG7eTA9OgOMsq', 'landlord', 1, 1, DATE_SUB(NOW(), INTERVAL 36 DAY)),
+(5, 'Gopal Shrestha', 'landlord4@basobas.test', '9841000004', '$2y$10$IW1egWhTmrpwqVzZmdDssuUXbcin45hqZpqy3i81nG7eTA9OgOMsq', 'landlord', 0, 1, DATE_SUB(NOW(), INTERVAL 35 DAY)),
+(6, 'Anita Karki', 'tenant1@basobas.test', '9851000001', '$2y$10$63JT.AZcYUv8jMAbfxwJeuz0p8UFdSDxbA25ZFpQqy1msBsEd481a', 'tenant', 0, 1, DATE_SUB(NOW(), INTERVAL 34 DAY)),
+(7, 'Binod Rai', 'tenant2@basobas.test', '9851000002', '$2y$10$63JT.AZcYUv8jMAbfxwJeuz0p8UFdSDxbA25ZFpQqy1msBsEd481a', 'tenant', 0, 1, DATE_SUB(NOW(), INTERVAL 33 DAY)),
+(8, 'Pooja Tamang', 'tenant3@basobas.test', '9851000003', '$2y$10$63JT.AZcYUv8jMAbfxwJeuz0p8UFdSDxbA25ZFpQqy1msBsEd481a', 'tenant', 0, 1, DATE_SUB(NOW(), INTERVAL 32 DAY));
 
 INSERT INTO areas (id, name, lat, lng) VALUES
 (1, 'Kirtipur', 27.6786, 85.2778),
@@ -129,14 +129,22 @@ INSERT INTO reviews (room_id, tenant_id, booking_id, rating, comment, created_at
 (20, 7, 11, 4, 'Close to the hospital. A bit expensive but well maintained.', TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL -8 DAY), '18:00:00')),
 (4, 8, 12, 3, 'Cheap and basic. There is sometimes no water in the morning.', TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL -18 DAY), '18:00:00'));
 
-INSERT INTO notifications (user_id, message, is_read, created_at) VALUES
-(1, 'Room "New double room near Ratna Rajya" is waiting for approval.', 0, NOW()),
-(1, 'Room "Luxury room, unbelievable price!" is waiting for approval.', 0, NOW()),
-(1, 'New landlord "Gopal Shrestha" is waiting for verification.', 0, NOW()),
-(1, 'Dispute on booking #17 ("Single room in Maharajgunj"). Please review.', 0, NOW()),
-(2, 'Binod Rai asked to visit "Single room near Baneshwor chowk" soon.', 0, NOW()),
-(6, 'Your visit to "Student hostel bed near Pulchowk" was approved. You can now pay the Rs 550 deposit.', 0, NOW()),
-(8, 'Your visit to "Hostel near Kupondole" is done. Please confirm that the room was as described.', 0, NOW());
+INSERT INTO notifications (user_id, message, kind, link, is_read, created_at) VALUES
+(1, 'Room "New double room near Ratna Rajya" is waiting for approval.', 'room', '/admin/listings.php?room=25', 0, NOW()),
+(1, 'Room "Luxury room, unbelievable price!" is waiting for approval.', 'room', '/admin/listings.php?room=26', 0, NOW()),
+(1, 'New landlord "Gopal Shrestha" is waiting for verification.', 'account', '/admin/users.php?user=5', 0, NOW()),
+(1, 'Dispute on booking #17 ("Single room in Maharajgunj"). Please review.', 'alert', '/admin/payments.php?booking=17', 0, NOW()),
+(2, 'Binod Rai asked to visit "Single room near Baneshwor chowk" soon.', 'booking', '/landlord/bookings.php?booking=14', 0, NOW()),
+(3, 'Anita Karki will pay the deposit at the visit for "Student hostel bed near Pulchowk".', 'payment', '/landlord/bookings.php?booking=13', 1, DATE_SUB(NOW(), INTERVAL 3 HOUR)),
+(6, 'Your visit to "Student hostel bed near Pulchowk" was approved. You can now pay the Rs 550 deposit.', 'booking', '/tenant/dashboard.php?booking=13', 0, NOW()),
+(6, 'Hari Prasad Gurung sent you a message about "Student hostel bed near Pulchowk".', 'message', '/messages.php?booking_id=13', 0, DATE_SUB(NOW(), INTERVAL 20 MINUTE)),
+(8, 'Your visit to "Hostel near Kupondole" is done. Please confirm that the room was as described.', 'booking', '/tenant/dashboard.php?booking=16', 0, NOW());
+
+INSERT INTO messages (booking_id, sender_id, body, created_at) VALUES
+(13, 6, 'Hello, is the hostel bed still available from 25 December?', DATE_SUB(NOW(), INTERVAL 5 HOUR)),
+(13, 3, 'Yes, it is available. Please bring a copy of your ID when you come for the visit.', DATE_SUB(NOW(), INTERVAL 4 HOUR)),
+(13, 6, 'Thank you. I will come tomorrow at 10.', DATE_SUB(NOW(), INTERVAL 3 HOUR)),
+(13, 3, 'Great, see you then.', DATE_SUB(NOW(), INTERVAL 20 MINUTE));
 
 INSERT INTO audit_logs (user_id, action, details, ip, created_at) VALUES
 (1, 'login', '', '127.0.0.1', DATE_SUB(NOW(), INTERVAL 2 DAY)),

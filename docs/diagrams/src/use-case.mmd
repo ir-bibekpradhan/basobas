@@ -22,10 +22,19 @@ flowchart LR
     U15(["Verify landlords"])
     U16(["Solve deposit disputes"])
     U17(["View analytics and audit log"])
+    U18(["Confirm email with a code (OTP)"])
+    U19(["Change the time of a visit"])
+    U20(["Chat with the landlord or tenant"])
+    U21(["Delete my room"])
+    U22(["Search a place on the map"])
+    U23(["Add another admin"])
+    U24(["Unlock a locked login"])
+    U25(["Manage profile and password"])
   end
   G --- U1
   G --- U2
   G --- U3
+  G --- U18
   T --- U4
   T --- U5
   T --- U6
@@ -33,11 +42,19 @@ flowchart LR
   T --- U8
   T --- U9
   T --- U10
+  T --- U19
+  T --- U20
+  T --- U25
   L --- U11
   L --- U12
   L --- U13
+  L --- U20
+  L --- U21
+  L --- U22
   A --- U14
   A --- U15
   A --- U16
   A --- U17
+  A --- U23
+  A --- U24
   U8 --- E

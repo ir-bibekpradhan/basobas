@@ -56,7 +56,10 @@ if (is_post()) {
             $errors[] = 'Too many accounts were created from your network. Please try again later.';
         }
     }
-    if (!$errors && db_value('SELECT id FROM users WHERE email = ?', [$old['email']])) {
+    // An email that is already used is refused, unless its owner never confirmed it. Then the registration
+    // is simply started again (nobody lost anything, because the old one could not log in).
+    $existing = $errors ? null : db_one('SELECT id, email_verified FROM users WHERE email = ?', [$old['email']]);
+    if ($existing && (int) $existing['email_verified'] === 1) {
         $errors[] = 'This email is already registered. Try logging in.';
     }
 
@@ -74,29 +77,36 @@ if (is_post()) {
     // ----- Create the account -----
     if (!$errors) {
         try {
-            db_run('INSERT INTO users (name, email, phone, password_hash, role, id_document, register_ip, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                [$old['name'], $old['email'], $old['phone'], password_hash($password, PASSWORD_BCRYPT),
-                 $old['role'], $idName, client_ip(), date('Y-m-d H:i:s')]);
-            $newId = (int) db()->lastInsertId();
+            if ($existing) {
+                db_run('UPDATE users SET name = ?, phone = ?, password_hash = ?, role = ?, id_document = ?, register_ip = ?
+                        WHERE id = ? AND email_verified = 0',
+                    [$old['name'], $old['phone'], password_hash($password, PASSWORD_BCRYPT), $old['role'], $idName, client_ip(), $existing['id']]);
+                $newId = (int) $existing['id'];
+            } else {
+                db_run('INSERT INTO users (name, email, phone, password_hash, role, id_document, register_ip, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                    [$old['name'], $old['email'], $old['phone'], password_hash($password, PASSWORD_BCRYPT),
+                     $old['role'], $idName, client_ip(), date('Y-m-d H:i:s')]);
+                $newId = (int) db()->lastInsertId();
+            }
         } catch (PDOException $ex) {
             // Two people registering the same email at the same moment end up here.
             $errors[] = 'This email is already registered. Try logging in.';
         }
     }
     if (!$errors) {
+        // The account exists but cannot log in until the email is confirmed with the code we send now.
         audit_log('register', $old['role'] . ': ' . $old['email'], $newId);
-        if ($old['role'] === 'landlord') {
-            foreach (db_all("SELECT id FROM users WHERE role = 'admin'") as $admin) {
-                notify((int) $admin['id'], 'New landlord "' . $old['name'] . '" is waiting for verification.');
-            }
-        }
         $user = db_one('SELECT * FROM users WHERE id = ?', [$newId]);
-        login_user($user);
-        flash('success', $old['role'] === 'landlord'
-            ? 'Account created. The admin will verify your ID, then you can post rooms.'
-            : 'Account created. Set your preferences to get ranked rooms.');
-        redirect(dashboard_path($old['role']));
+        $_SESSION['pending_user'] = $newId;
+        $result = otp_send($user);
+        if ($result['ok'] && $result['demo_code']) {
+            $_SESSION['demo_code'] = $result['demo_code'];
+        }
+        flash($result['ok'] ? 'success' : 'error', $result['ok']
+            ? 'Account created. Enter the code we sent to ' . mask_email($old['email']) . '.'
+            : 'Account created, but ' . lcfirst($result['error']));
+        redirect('/verify_email.php');
     }
 }
 

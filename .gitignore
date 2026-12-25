@@ -1,3 +1,7 @@
+# Local secrets (email password) and the demo mail log
+config.local.php
+private/mail.log
+
 # Photos uploaded while testing and private ID documents must never be committed.
 uploads/*
 !uploads/.gitkeep

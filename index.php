@@ -4,9 +4,9 @@ require_once __DIR__ . '/includes/init.php';
 
 $pageTitle = 'Find a room in Kathmandu valley';
 $areas = db_all('SELECT id, name FROM areas ORDER BY name');
-$latest = db_all(room_select_sql() . " WHERE r.status = 'approved' ORDER BY r.created_at DESC, r.id DESC LIMIT 8");
-$roomCount = (int) db_value("SELECT COUNT(*) FROM rooms WHERE status = 'approved'");
-$areaCount = (int) db_value("SELECT COUNT(DISTINCT area_id) FROM rooms WHERE status = 'approved'");
+$latest = db_all(room_select_sql() . " WHERE r.status = 'approved' " . public_room_sql() . " ORDER BY r.created_at DESC, r.id DESC LIMIT 8");
+$roomCount = (int) db_value("SELECT COUNT(*) FROM rooms r WHERE r.status = 'approved' " . public_room_sql());
+$areaCount = (int) db_value("SELECT COUNT(DISTINCT r.area_id) FROM rooms r WHERE r.status = 'approved' " . public_room_sql());
 
 require __DIR__ . '/includes/header.php';
 ?>
@@ -33,7 +33,7 @@ require __DIR__ . '/includes/header.php';
             </select>
         </div>
         <div class="field">
-            <label for="max_rent">Max rent (Rs)</label>
+            <label for="max_rent">Max rent per month (Rs)</label>
             <input type="number" name="max_rent" id="max_rent" min="1000" step="500" placeholder="e.g. 10000">
         </div>
         <button type="submit" class="btn btn-primary btn-large">Search rooms</button>

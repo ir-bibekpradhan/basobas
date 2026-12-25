@@ -7,7 +7,7 @@ require_post();
 
 $roomId = post_int('room_id');
 $action = post_text('action', 20);
-$room = db_one('SELECT * FROM rooms WHERE id = ?', [$roomId]);
+$room = db_one("SELECT * FROM rooms WHERE id = ? AND status <> 'deleted'", [$roomId]);
 if ($room === null) {
     abort(404, 'Room not found.');
 }
@@ -15,7 +15,7 @@ if ($room === null) {
 if ($action === 'approve') {
     db_run("UPDATE rooms SET status = 'approved', admin_note = NULL WHERE id = ?", [$roomId]);
     db_run('UPDATE fraud_flags SET resolved = 1 WHERE room_id = ?', [$roomId]);     // the admin has seen them
-    notify((int) $room['landlord_id'], 'Your room "' . $room['title'] . '" was approved and is now online.');
+    notify((int) $room['landlord_id'], 'Your room "' . $room['title'] . '" was approved and is now online.', '/room.php?id=' . $roomId, 'room');
     audit_log('room_approved', 'Room #' . $roomId);
     flash('success', 'Room approved.');
 
@@ -25,7 +25,7 @@ if ($action === 'approve') {
         flash('error', 'Please write a reason.');
     } else {
         db_run("UPDATE rooms SET status = 'rejected', admin_note = ? WHERE id = ?", [$note, $roomId]);
-        notify((int) $room['landlord_id'], 'Your room "' . $room['title'] . '" was rejected: ' . $note);
+        notify((int) $room['landlord_id'], 'Your room "' . $room['title'] . '" was rejected: ' . $note, '/landlord/dashboard.php?room=' . $roomId, 'room');
         audit_log('room_rejected', 'Room #' . $roomId . ': ' . $note);
         flash('success', 'Room rejected.');
     }
@@ -38,4 +38,4 @@ if ($action === 'approve') {
 } else {
     abort(400, 'Unknown action.');
 }
-redirect('/admin/listings.php?status=' . $room['status']);
+redirect('/admin/listings.php?status=' . ($action === 'resolve_flags' ? 'flagged' : $room['status']));

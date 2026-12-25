@@ -32,6 +32,7 @@ function send_security_headers(): void
     header('Referrer-Policy: strict-origin-when-cross-origin');   // map tiles need to know our site
     // Only load scripts from our own site. Styles may be inline (small width values for the bar charts).
     header("Content-Security-Policy: default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org; "
+         . "media-src 'self'; connect-src 'self' https://nominatim.openstreetmap.org; "
          . "style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'self'");
 }
 
@@ -174,6 +175,11 @@ function room_type_label(string $type): string
     return $labels[$type] ?? $type;
 }
 
+function status_label(string $status): string
+{
+    return ucfirst(str_replace('_', ' ', $status));
+}
+
 function room_types(): array
 {
     return ['single_room' => 'Single room', 'double_room' => 'Double room', 'flat' => 'Flat', 'hostel' => 'Hostel'];
@@ -198,10 +204,48 @@ function audit_log(string $action, string $details = '', ?int $userId = -1): voi
 }
 
 // Send an in-app notification to a user.
-function notify(int $userId, string $message): void
+// $link is the page that opens when the user clicks it (a path like '/tenant/dashboard.php?booking=5').
+// $kind chooses the icon: booking, payment, room, account or message.
+function notify(int $userId, string $message, ?string $link = null, string $kind = 'info'): void
 {
-    db_run('INSERT INTO notifications (user_id, message, created_at) VALUES (?, ?, ?)',
-        [$userId, mb_substr($message, 0, 255), date('Y-m-d H:i:s')]);
+    db_run('INSERT INTO notifications (user_id, message, kind, link, created_at) VALUES (?, ?, ?, ?, ?)',
+        [$userId, mb_substr($message, 0, 255), $kind, $link, date('Y-m-d H:i:s')]);
+}
+
+// Extra SQL for every public room list: the landlord must still be verified and active.
+// So when the admin removes a landlord's verification, that landlord's rooms are hidden until verified again.
+// Use it after a WHERE ... r.status = 'approved' (the table alias must be r).
+function public_room_sql(): string
+{
+    return ' AND EXISTS (SELECT 1 FROM users lu WHERE lu.id = r.landlord_id AND lu.is_verified = 1 AND lu.is_active = 1) ';
+}
+
+// Order bookings so that what needs attention comes first and cancelled or rejected ones come last.
+// Pending and approved: soonest visit first. Completed: newest first. Rejected and cancelled: at the end.
+function sort_bookings_smart(array $rows): array
+{
+    $group = ['pending' => 0, 'approved' => 0, 'completed' => 1, 'rejected' => 2, 'cancelled' => 2];
+    usort($rows, function ($a, $b) use ($group) {
+        $ga = $group[$a['status']] ?? 3;
+        $gb = $group[$b['status']] ?? 3;
+        if ($ga !== $gb) {
+            return $ga <=> $gb;
+        }
+        return $ga === 0 ? strcmp($a['visit_start'], $b['visit_start']) : strcmp($b['visit_start'], $a['visit_start']);
+    });
+    return $rows;
+}
+
+// Build a link that keeps the current filters and changes some of them, e.g. keep_query(['f' => 'pending']).
+function keep_query(array $change = []): string
+{
+    $query = array_merge($_GET, $change);
+    foreach ($query as $key => $value) {
+        if ($value === '' || $value === null) {
+            unset($query[$key]);
+        }
+    }
+    return '?' . http_build_query($query);
 }
 
 // The SELECT used whenever we list rooms: adds the cover photo, average rating and review count.

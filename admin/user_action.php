@@ -11,20 +11,27 @@ $target = db_one('SELECT * FROM users WHERE id = ?', [$userId]);
 if ($target === null) {
     abort(404, 'User not found.');
 }
-if ($target['role'] === 'admin' && in_array($action, ['disable', 'enable'], true)) {
-    abort(403, 'Admin accounts cannot be disabled here.');       // protects against locking everyone out
+// An admin cannot disable their own account (this also makes sure at least one admin stays active).
+if ((int) $target['id'] === (int) $admin['id'] && in_array($action, ['disable', 'enable'], true)) {
+    abort(403, 'You cannot disable your own account.');
 }
 
 if ($action === 'verify' && $target['role'] === 'landlord') {
-    db_run('UPDATE users SET is_verified = 1 WHERE id = ?', [$userId]);
-    notify($userId, 'Your ID was verified. You can now add rooms.');
+    db_run('UPDATE users SET is_verified = 1, verification_note = NULL WHERE id = ?', [$userId]);
+    notify($userId, 'Your ID was verified. You can now add rooms, and your rooms are visible to tenants.', '/profile.php', 'account');
     audit_log('landlord_verified', $target['email']);
     flash('success', $target['name'] . ' is now verified.');
 
 } elseif ($action === 'unverify' && $target['role'] === 'landlord') {
-    db_run('UPDATE users SET is_verified = 0 WHERE id = ?', [$userId]);
-    audit_log('landlord_unverified', $target['email']);
-    flash('success', 'Verification removed.');
+    $note = post_text('note', 255);
+    if ($note === '') {
+        flash('error', 'Please write the reason. The landlord will see it.');
+    } else {
+        db_run('UPDATE users SET is_verified = 0, verification_note = ? WHERE id = ?', [$note, $userId]);
+        notify($userId, 'Your verification was removed: ' . $note . ' Your rooms are hidden until you are verified again.', '/profile.php', 'alert');
+        audit_log('landlord_unverified', $target['email'] . ': ' . $note);
+        flash('success', 'Verification removed. The landlord can see the reason in the profile, and the rooms are hidden.');
+    }
 
 } elseif ($action === 'disable') {
     db_run('UPDATE users SET is_active = 0 WHERE id = ?', [$userId]);
@@ -39,4 +46,4 @@ if ($action === 'verify' && $target['role'] === 'landlord') {
 } else {
     abort(400, 'Unknown action.');
 }
-redirect('/admin/users.php?role=' . $target['role']);
+redirect('/admin/users.php?role=' . ($target['role'] === 'admin' ? 'admin' : 'all'));

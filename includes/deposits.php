@@ -8,9 +8,18 @@
 // In this student project the payout and refund are only recorded in the database,
 // because the eSewa test mode does not move real money.
 
+// Deposit = 10% of ONE month's rent.   Example: monthly rent Rs 5,500 -> deposit Rs 550.
 function deposit_for_rent(int $rent): int
 {
     return (int) round($rent * DEPOSIT_PERCENT / 100);
+}
+
+// Basobas platform fee = 5% of the deposit, rounded to a whole rupee. The LANDLORD pays it:
+// it is taken from the deposit before the payout. The tenant pays no extra fee.
+//   Example: deposit Rs 550 -> fee Rs 28 (27.5 rounded up) -> the landlord receives Rs 522.
+function fee_for_deposit(int $deposit): int
+{
+    return (int) round($deposit * SERVICE_FEE_PERCENT / 100);
 }
 
 // Pay the held deposit to the landlord. Returns false if the deposit was not "held".
@@ -21,7 +30,7 @@ function release_deposit(int $bookingId): bool
     if ($booking === null || $booking['deposit_status'] !== 'held') {
         return false;
     }
-    $fee = (int) round($booking['deposit_amount'] * SERVICE_FEE_PERCENT / 100);
+    $fee = fee_for_deposit((int) $booking['deposit_amount']);
     $payout = $booking['deposit_amount'] - $fee;
 
     // "AND deposit_status = 'held'" makes sure two requests at once cannot release it twice.
@@ -31,8 +40,10 @@ function release_deposit(int $bookingId): bool
     if ($changed === 0) {
         return false;
     }
-    notify((int) $booking['landlord_id'], 'Deposit of ' . rs($payout) . ' for "' . $booking['title'] . '" has been released to you.');
-    notify((int) $booking['tenant_id'], 'Your deposit for "' . $booking['title'] . '" was released to the landlord.');
+    notify((int) $booking['landlord_id'], 'Deposit of ' . rs($payout) . ' for "' . $booking['title'] . '" has been released to you (platform fee ' . rs($fee) . ').',
+        '/landlord/bookings.php?booking=' . $bookingId, 'payment');
+    notify((int) $booking['tenant_id'], 'Your deposit for "' . $booking['title'] . '" was released to the landlord.',
+        '/tenant/dashboard.php?booking=' . $bookingId, 'payment');
     return true;
 }
 
@@ -50,8 +61,10 @@ function refund_deposit(int $bookingId): bool
     if ($changed === 0) {
         return false;
     }
-    notify((int) $booking['tenant_id'], 'Your deposit of ' . rs($booking['deposit_amount']) . ' for "' . $booking['title'] . '" was refunded.');
-    notify((int) $booking['landlord_id'], 'The deposit for "' . $booking['title'] . '" was refunded to the tenant.');
+    notify((int) $booking['tenant_id'], 'Your deposit of ' . rs($booking['deposit_amount']) . ' for "' . $booking['title'] . '" was refunded.',
+        '/tenant/dashboard.php?booking=' . $bookingId, 'payment');
+    notify((int) $booking['landlord_id'], 'The deposit for "' . $booking['title'] . '" was refunded to the tenant.',
+        '/landlord/bookings.php?booking=' . $bookingId, 'payment');
     return true;
 }
 

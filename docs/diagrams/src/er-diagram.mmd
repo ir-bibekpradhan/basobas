@@ -15,6 +15,10 @@ erDiagram
   LANDMARKS ||--o{ TENANT_PREFERENCES : "is target of"
   USERS ||--o{ NOTIFICATIONS : "receives"
   USERS ||--o{ AUDIT_LOGS : "causes"
+  USERS ||--o{ EMAIL_OTPS : "confirms email with"
+  USERS ||--o{ MESSAGES : "writes"
+  BOOKINGS ||--o{ MESSAGES : "has chat"
+  ROOMS ||--o{ ROOM_VIDEOS : "has"
   USERS {
     int id PK
     string name
@@ -24,7 +28,29 @@ erDiagram
     string role
     bool is_verified
     bool is_active
+    bool email_verified
+    string verification_note
     string id_document
+  }
+  EMAIL_OTPS {
+    int id PK
+    int user_id FK
+    string code_hash
+    datetime expires_at
+    int attempts
+    bool used
+  }
+  ROOM_VIDEOS {
+    int id PK
+    int room_id FK
+    string filename
+  }
+  MESSAGES {
+    int id PK
+    int booking_id FK
+    int sender_id FK
+    string body
+    datetime created_at
   }
   AREAS {
     int id PK
@@ -101,6 +127,7 @@ erDiagram
     int booking_id FK
     string transaction_uuid UK
     int amount
+    string gateway
     string status
     string esewa_ref
   }
@@ -116,6 +143,8 @@ erDiagram
     int id PK
     int user_id FK
     string message
+    string kind
+    string link
     bool is_read
   }
   AUDIT_LOGS {

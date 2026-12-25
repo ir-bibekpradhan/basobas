@@ -11,12 +11,13 @@ sequenceDiagram
   Tenant->>App: Pay deposit
   App->>App: Create payment record with unique ID
   App-->>Tenant: Signed form (amount from our database)
+  Note over Tenant,eSewa: If eSewa cannot be reached, the built-in demo payment page is used instead and signs its result the same way
   Tenant->>eSewa: Pay with eSewa test account
   eSewa-->>Tenant: Redirect with signed result
   Tenant->>App: Return link with result
   App->>App: Check signature, owner, amount, not used before
   App->>eSewa: Ask status directly (server to server)
-  eSewa-->>App: COMPLETE
+  eSewa-->>App: COMPLETE (if unreachable, the setting ESEWA_STATUS_CHECK decides)
   App->>App: Deposit status held
   Note over App: After the visit
   Tenant->>App: Confirm room was as described

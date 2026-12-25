@@ -30,7 +30,7 @@ A normal three-layer web application: the browser shows pages, PHP on Apache mak
 
 | Table | Purpose |
 |---|---|
-| `users` | All accounts. `role` is tenant, landlord or admin. Landlords have `is_verified` and an ID photo name. |
+| `users` | All accounts. `role` is tenant, landlord or admin. `email_verified` is set by the emailed code. Landlords have `is_verified`, the admin's reason when verification was removed, and an ID photo name. |
 | `login_attempts` | Every login try, used for the lockout. |
 | `areas`, `landmarks` | Neighbourhoods and colleges/offices with coordinates. |
 | `rooms`, `room_images` | Listings and their photos. The photo hash is used to find copied photos. |
@@ -40,7 +40,11 @@ A normal three-layer web application: the browser shows pages, PHP on Apache mak
 | `bookings` | A visit request plus the deposit: status, deposit status, dispute, fee and payout. |
 | `payments` | One row for each eSewa attempt, with a unique transaction ID. |
 | `reviews` | One review per completed booking (`booking_id` is unique). |
-| `notifications`, `audit_logs` | Messages to users and a record of important actions. |
+| `email_otps` | The one-time codes sent by email (stored hashed, with expiry and wrong-try counter). |
+| `room_videos` | Videos of a room (photos are in `room_images`). |
+| `messages` | The chat of one visit request. |
+| `notifications` | Messages to users, with an icon kind and a link to the exact page. |
+| `audit_logs` | A record of important actions. |
 
 ## 2.5 Booking and payment sequence
 
@@ -58,10 +62,10 @@ A normal three-layer web application: the browser shows pages, PHP on Apache mak
 
 | Area | Pages |
 |---|---|
-| Public | `index.php`, `search.php`, `room.php`, `login.php`, `register.php`, `logout.php`, `notifications.php` |
-| Tenant (`tenant/`) | `dashboard.php`, `preferences.php`, `book.php`, `booking_action.php`, `favourite.php`, `pay.php`, `esewa_return.php`, `esewa_failed.php`, `review.php` |
-| Landlord (`landlord/`) | `dashboard.php`, `room_form.php`, `room_status.php`, `bookings.php`, `booking_action.php` |
-| Admin (`admin/`) | `dashboard.php`, `listings.php`, `listing_action.php`, `users.php`, `user_action.php`, `payments.php`, `payment_action.php`, `audit.php`, `document.php` |
+| Public | `index.php`, `search.php`, `room.php`, `login.php`, `register.php`, `verify_email.php`, `logout.php`, `profile.php`, `messages.php`, `notifications.php`, `notification_action.php` |
+| Tenant (`tenant/`) | `dashboard.php`, `preferences.php`, `book.php`, `booking_action.php`, `favourite.php`, `pay.php`, `pay_demo.php`, `esewa_return.php`, `esewa_failed.php`, `review.php` |
+| Landlord (`landlord/`) | `dashboard.php`, `room_form.php`, `room_status.php`, `room_delete.php`, `bookings.php`, `booking_action.php` |
+| Admin (`admin/`) | `dashboard.php`, `listings.php`, `listing_action.php`, `users.php`, `user_action.php`, `admin_new.php`, `payments.php`, `payment_action.php`, `security.php`, `audit.php`, `document.php` |
 
 Files that end in `_action.php` only accept a form submission (POST with a CSRF token). They change data and then redirect, so a refresh cannot repeat the action.
 
@@ -76,3 +80,9 @@ Files that end in `_action.php` only accept a form submission (POST with a CSRF 
 | No cron job: deposits are released when a dashboard opens | XAMPP has no easy scheduler. The release is safe to repeat. |
 | Room edits go back to `pending` | Stops a landlord from changing a room after it was approved. |
 | Leaflet only for drawing the map | Ranking, distance and booking do not use it. |
+| Notifications carry a link and a kind | One click opens the exact booking or room (`?booking=ID`, `?room=ID`), and the page shows only that item. |
+| Rooms are never really deleted | A landlord's delete sets the status to `deleted`. Old bookings, payments and reviews still make sense. |
+| Email codes with our own SMTP client | No mail library. Demo mode shows the code on screen so the project runs without an email server. |
+| A built-in demo payment page | College Wi-Fi often blocks the eSewa test site. The page is labelled, uses the same signing and checks, and can be switched off. |
+| Rooms of an unverified landlord are hidden | One SQL rule (`public_room_sql()`) used by search, the home page, the room page and booking. |
+| The platform fee is paid by the landlord | It is taken from the deposit before the payout, so the tenant sees one clear amount. |
